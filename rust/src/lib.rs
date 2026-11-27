@@ -20,7 +20,10 @@ pub fn default_out() -> PathBuf {
 
 pub fn fetch(url: &str, out: &Path) -> Result<Success, Failure> {
     if !url::is_valid_youtube_url(url) {
-        return Err(Failure::new(Code::InvalidUrl, "Invalid YouTube URL provided"));
+        return Err(Failure::new(
+            Code::InvalidUrl,
+            "Invalid YouTube URL provided",
+        ));
     }
     eprintln!("Fetching video metadata");
     let (title, video_id) = ytdlp::metadata(url)?;

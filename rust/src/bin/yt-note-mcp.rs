@@ -1,3 +1,5 @@
+mod vault;
+
 use serde_json::{Value, json};
 use std::io::{self, BufRead, Write};
 
@@ -55,6 +57,13 @@ fn tools() -> Value {
         "name": "fetch_youtube_captions",
         "description": "Fetch and clean YouTube captions and return Obsidian note instructions",
         "inputSchema": {"type":"object", "properties":{"url":{"type":"string"}}, "required":["url"]}
+    }, {
+        "name": "save_note",
+        "description": "Save a finished note without overwriting an existing file",
+        "inputSchema": {"type":"object", "properties":{
+            "filename":{"type":"string"}, "content":{"type":"string"},
+            "folder":{"type":"string", "description":"Existing folder under Reference/, e.g. Reference/Rust"}
+        }, "required":["filename", "content"]}
     }]})
 }
 
@@ -62,6 +71,18 @@ fn call(params: &Value) -> Result<Value, &'static str> {
     let args = &params["arguments"];
     let result = match params["name"].as_str() {
         Some("fetch_youtube_captions") => fetch_captions(required_string(args, "url")?),
+        Some("save_note") => {
+            let folder = args
+                .get("folder")
+                .map(|_| required_string(args, "folder"))
+                .transpose()?;
+            vault::save(
+                required_string(args, "filename")?,
+                required_string(args, "content")?,
+                folder,
+            )
+            .map_err(|error| format!("{error:#}"))
+        }
         _ => return Err("Unknown tool"),
     };
     let is_error = result.is_err();
