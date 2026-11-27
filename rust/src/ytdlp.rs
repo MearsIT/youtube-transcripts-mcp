@@ -87,7 +87,7 @@ pub fn metadata(url: &str) -> Result<(String, String), Failure> {
 
 /// Parse the two lines yt-dlp prints: title, then id.
 pub fn parse_metadata(stdout: &str) -> Result<(String, String), Failure> {
-    let mut lines = stdout.trim().split('\n');
+    let mut lines = stdout.split('\n');
     let title = lines.next().unwrap_or("").trim();
     let id = lines.next().unwrap_or("").trim();
     if id.is_empty() {
