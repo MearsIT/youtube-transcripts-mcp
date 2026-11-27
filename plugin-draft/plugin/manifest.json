@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "youtube-captions",
+  "name": "YouTube Captions",
+  "version": "0.1.0",
+  "author": "Martin Mears",
+  "license": "MIT",
+  "description": "One-click YouTube transcript capture: extracts the current video URL via CDP, summarises it with Claude, and saves the note to Obsidian",
+  "kinds": ["bar-widget"],
+  "keepLoaded": true,
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "YouTube Captions",
+    "description": "Capture and summarise the current YouTube video",
+    "category": "Utility",
+    "allowMultiple": false
+  }
+}
