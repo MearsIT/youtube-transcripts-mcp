@@ -1,0 +1,31 @@
+{
+  "title": "YouTube Captions",
+  "ready": "Ready",
+  "working": "Working…",
+  "status.running": "%1…",
+  "status.queue": "%1 · %2",
+  "queue": {
+    "one": "%1 queued",
+    "other": "%1 queued"
+  },
+  "tooltip.idle": "Capture YouTube transcript to Obsidian",
+  "videoUrl": "Video URL",
+  "placeholder": "Leave blank to use the current browser video",
+  "paste": "Paste",
+  "summarise": "Summarise",
+  "progress": "Progress",
+  "stop": "Stop",
+  "lastSummary": "Last summary",
+  "noSummary": "No summary yet",
+  "open": "Open in Obsidian",
+  "copy": "Copy link",
+  "stage.1": "Found video",
+  "stage.2": "Fetching captions",
+  "stage.3": "Captions ready",
+  "stage.4": "Starting Claude",
+  "stage.5": "Reading transcript",
+  "stage.6": "Summarising",
+  "stage.7": "Writing note",
+  "stage.8": "Done",
+  "stage.failed": "Failed"
+}

@@ -21,7 +21,7 @@ cat > "$work/bin/yt-note" <<'FAKE'
 set -eu
 [[ $# == 5 && $1 == fetch && $2 == "$DRY_URL" && $3 == --json && $4 == --out && $5 == "$YT_VAULT" ]]
 if [[ ${DRY_FAILURE:-0} == 1 ]]; then
-  printf '%s\n' '{"ok":false,"code":"no_captions","message":"No English captions for dry run."}'
+  printf '%s\n' '{"ok":false,"code":"no_captions","message":"No English captions for dry run. <b>Try later</b>"}'
   exit 4
 fi
 printf 'Mock transcript\n' > "$DRY_TRANSCRIPT"
@@ -45,7 +45,7 @@ printf '%s\n' \
   '{"type":"user","message":{"content":[{"type":"tool_result"}]}}'
 # Allow the recursive watch to initialise before closing the note.
 sleep 0.2
-printf 'title: Dry run\n' > "$YT_NOTES_DIR/Topic/$DRY_NOTE"
+printf 'title: <b>Dry & ready</b>\tplain\n' > "$YT_NOTES_DIR/Topic/$DRY_NOTE"
 printf '%s\n' '{"type":"result","subtype":"success"}'
 FAKE
 
@@ -66,9 +66,18 @@ FAKE
 
 chmod +x "$work/bin/"*
 export PATH="$work/bin:$PATH"
-process="$DRAFT/scripts/process-youtube-url.sh"
+process="$DRAFT/plugin/scripts/process-youtube-url.sh"
 note=$("$process" "$DRY_URL")
 [[ "$note" == "$YT_NOTES_DIR/Topic/$DRY_NOTE" && -f $note && ! -e $YT_STATUS ]]
+last="$HOME/.cache/youtube-captions.last"
+last_record=$(< "$last")
+expected_uri="obsidian://open?vault=METJM&file=Reference%2FTopic%2F$DRY_NOTE"
+IFS=$'\t' read -r title rel uri stamp <<< "$last_record"
+[[ $title == '<b>Dry & ready</b> plain' && $rel == "Reference/Topic/$DRY_NOTE" && $uri == "$expected_uri" ]]
+[[ $stamp =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]]
+printf '%s\t%s\t%s\t%s\n' "$title" "$rel" "$uri" "$stamp" | cmp -s - "$last"
+[[ $(< "$DRY_NOTICE") == *'open=Open in Obsidian'*'&lt;b&gt;Dry &amp; ready&lt;/b&gt;'* ]]
+printf 'PASS: last summary has four fields and survives exit; notification title is escaped\n'
 expected='1 Found video
 2 Fetching captions
 3 Captions ready
@@ -87,6 +96,7 @@ rc=0
 DRY_FAILURE=1 "$process" "$DRY_URL" || rc=$?
 [[ $rc == 4 && ! -e $DRY_CLAUDE && ! -e $YT_STATUS ]]
 [[ $(< "$DRY_LOG") == $'1 Found video\n2 Fetching captions' ]]
+[[ $(< "$last") == "$last_record" ]]
 notice=$(< "$DRY_NOTICE")
-[[ $notice == *'No captions found'* && $notice == *'No English captions for dry run.'* ]]
+[[ $notice == *'No captions found'* && $notice == *'No English captions for dry run. &lt;b&gt;Try later&lt;/b&gt;'* ]]
 printf 'PASS: no_captions notified with CLI message, exited 4, and skipped Claude\n'
