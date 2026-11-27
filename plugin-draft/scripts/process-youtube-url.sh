@@ -93,32 +93,31 @@ tmp=$(mktemp) || { "$SCRIPT_DIR/notify-failure.sh" io "Could not create the watc
               --format '%w%f' "$NOTES_DIR" > "$tmp"; } 200>&- &
 watcher=$!
 
-prompt=$(sed -e "s|{{URL}}|$URL|g" "$SCRIPT_DIR/claude-prompt-template.txt")
+prompt=$(< "$SCRIPT_DIR/claude-prompt-template.txt")
+prompt=${prompt//\{\{URL\}\}/"$URL"}
+prompt=${prompt//\{\{NOTE_FILENAME\}\}/"$NOTE_FILENAME"}
+prompt=${prompt//\{\{TRANSCRIPT_PATH\}\}/"$TRANSCRIPT_PATH"}
+prompt=${prompt//\{\{TITLE\}\}/"$TITLE"}
 
-stage "🤖" "Starting Claude" 2
-debug "Launching Claude with MCP server"
+stage "🤖" "Starting Claude" 4
+claude_args=(-p --output-format stream-json --verbose
+  --tools Read,Write --allowedTools Read,Write
+  --add-dir "$NOTES_DIR" --add-dir "$VAULT_ROOT")
+debug "Launching Claude"
 
 # Brace-grouped with 200>&- (KTD2): closes fd 200 in the subshell every pipe
 # stage forks from, so claude/tee/stream-to-stage.sh all lose the inherited
 # fd together — an orphaned or slow-exiting claude process can no longer
 # keep holding the lock after this script has otherwise finished a run.
 if [ "$DEBUG" = "1" ]; then
-  # Debug mode: capture full Claude output including MCP tool responses
-  { printf '%s' "$prompt" | claude -p \
-    --output-format stream-json --verbose \
-    --allowedTools "mcp__youtube-transcripts__create-youtube-summary-note,Write" \
-    --mcp-config "$MCP_CONFIG" \
-    --add-dir "$NOTES_DIR" \
+  # Debug mode: capture full Claude output including tool responses
+  { printf '%s' "$prompt" | claude "${claude_args[@]}" \
     2> >(tee -a "$DEBUG_LOG" >&2) \
     | tee -a "$DEBUG_LOG" \
     | "$SCRIPT_DIR/stream-to-stage.sh" "$STATUS" "$URL"; } 200>&- &
 else
   # Normal mode: suppress stderr
-  { printf '%s' "$prompt" | claude -p \
-    --output-format stream-json --verbose \
-    --allowedTools "mcp__youtube-transcripts__create-youtube-summary-note,Write" \
-    --mcp-config "$MCP_CONFIG" \
-    --add-dir "$NOTES_DIR" \
+  { printf '%s' "$prompt" | claude "${claude_args[@]}" \
     2>/dev/null | "$SCRIPT_DIR/stream-to-stage.sh" "$STATUS" "$URL"; } 200>&- &
 fi
 claude_pipe=$!
