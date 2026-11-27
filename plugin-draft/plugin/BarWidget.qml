@@ -13,15 +13,23 @@ import qs.Ui
 // on happening to watch the bar.
 BarWidget {
   id: root
+  Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
+
   moduleName: "youtube-captions"
 
   // "idle" | "processing" | "error"
-  property string state: "idle"
+  property string runState: "idle"
 
   // FIFO of resolved URLs queued behind the active run.
   property var queue: []
   readonly property int queueCount: root.queue.length
-  readonly property string queueSuffix: root.queueCount > 0 ? " · " + root.queueCount + " queued" : ""
+  readonly property string progressStatus: {
+    const key = stageRank === 8 && stageIcon === "⚠️" ? "stage.failed" : "stage." + stageRank
+    const status = stageRank >= 1 && stageRank <= 8
+      ? strings.t("status.running").arg(strings.t(key)) : strings.t("working")
+    return queueCount > 0 ? strings.t("status.queue").arg(status).arg(
+      strings.tn("queue", queueCount).arg(I18n.formatNumber(queueCount))) : status
+  }
 
   // FIFO of pending extraction intents: false = start pipelineProc on
   // success (the activating press), true = append the resolved URL to
@@ -38,7 +46,6 @@ BarWidget {
   // Parsed from the stage file. Line 1 is "<icon>\t<label>\t<rank>",
   // line 2 the video URL.
   property string stageIcon: ""
-  property string stageLabel: ""
   property int stageRank: 0
   property string videoUrl: ""
 
@@ -54,7 +61,6 @@ BarWidget {
 
   function clearStage() {
     root.stageIcon = ""
-    root.stageLabel = ""
     root.stageRank = 0
     root.videoUrl = ""
   }
@@ -64,7 +70,6 @@ BarWidget {
     var fields = (lines[0] || "").split("\t")
     if (fields.length < 3 || fields[0] === "") { root.clearStage(); return }
     root.stageIcon = fields[0]
-    root.stageLabel = fields[1]
     root.stageRank = parseInt(fields[2]) || 0
     root.videoUrl = lines.length > 1 ? lines[1].trim() : ""
   }
@@ -82,7 +87,7 @@ BarWidget {
   // and each update replaces it by rename, which drops a watch on the old
   // inode. Re-reading by path sidesteps both, and only while a run is live.
   Timer {
-    running: root.state === "processing"
+    running: root.runState === "processing"
     interval: 400
     repeat: true
     triggeredOnStart: true
@@ -95,7 +100,7 @@ BarWidget {
   }
 
   function fail(cause, detail) {
-    root.state = "error"
+    root.runState = "error"
     errorTimer.restart()
     root.notifyFailure(cause, detail)
   }
@@ -110,7 +115,7 @@ BarWidget {
     if (root.queue.length === 0) return false
     var nextUrl = root.queue[0]
     root.queue = root.queue.slice(1)
-    root.state = "processing"
+    root.runState = "processing"
     root.clearStage()
     pipelineProc.command = [root.script("process-youtube-url.sh"), nextUrl]
     pipelineProc.running = true
@@ -121,7 +126,7 @@ BarWidget {
   // urlProc; never touches urlProc.running directly, so a press arriving
   // while an extraction is already in flight can't race it.
   function capture() {
-    if (root.state === "processing") {
+    if (root.runState === "processing") {
       root.extractIntents = root.extractIntents.concat([true])
     } else {
       // Not just "idle": a press during the brief "error" window is a
@@ -129,21 +134,21 @@ BarWidget {
       // any non-active press straight through — only an actually-running
       // capture queues behind it.
       root.clearStage()
-      root.state = "processing"
+      root.runState = "processing"
       root.extractIntents = root.extractIntents.concat([false])
     }
     root.startNextExtraction()
   }
 
   function summarise(input) {
-    if (root.state === "processing" || root.extracting || pipelineProc.running || root.queueCount > 0) return
+    if (root.runState === "processing" || root.extracting || pipelineProc.running || root.queueCount > 0) return
     var url = input.trim()
     if (url === "") {
       root.capture()
       return
     }
     root.clearStage()
-    root.state = "processing"
+    root.runState = "processing"
     pipelineProc.command = [root.script("process-youtube-url.sh"), url]
     pipelineProc.running = true
   }
@@ -166,7 +171,7 @@ BarWidget {
     // the user just deliberately stopped.
     root.lastExtractWasQueuing = false
     root.clearStage()
-    root.state = "idle"
+    root.runState = "idle"
   }
 
   // ---- Panel wiring (mirrors the first-party panel-bearing widgets) ----
@@ -211,7 +216,7 @@ BarWidget {
   Binding {
     target: panelLoader.item
     property: "stageLabel"
-    value: root.stageLabel
+    value: root.progressStatus
     when: panelLoader.item !== null
   }
 
@@ -225,14 +230,7 @@ BarWidget {
   Binding {
     target: panelLoader.item
     property: "running"
-    value: root.state === "processing"
-    when: panelLoader.item !== null
-  }
-
-  Binding {
-    target: panelLoader.item
-    property: "queueSuffix"
-    value: root.queueSuffix
+    value: root.runState === "processing"
     when: panelLoader.item !== null
   }
 
@@ -270,7 +268,7 @@ BarWidget {
             // while this one was still in flight behind it) — start it now
             // rather than leaving it stranded until an unrelated later
             // capture happens to flush the queue.
-            if (root.state !== "processing") root.startNextQueuedPipeline()
+            if (root.runState !== "processing") root.startNextQueuedPipeline()
           } else {
             pipelineProc.command = [root.script("process-youtube-url.sh"), url]
             pipelineProc.running = true
@@ -291,10 +289,10 @@ BarWidget {
       // that would silently drop the next queued extraction.
       root.extracting = false
       if (exitCode !== 0) {
-        var cause = exitCode === 2 ? "port" : "no-video"
+        const cause = exitCode === 2 ? "port" : "no-video"
         if (root.lastExtractWasQueuing) {
           root.notifyFailure(cause, "")
-        } else if (root.state === "processing") {
+        } else if (root.runState === "processing") {
           root.fail(cause, "")
           // The activating request's own extraction failed, but a later
           // press may have already queued a resolved URL behind it — don't
@@ -317,13 +315,13 @@ BarWidget {
       // over by immediately starting the next queued pipeline. errorTimer
       // drains the queue itself once the error flash expires.
       if (exitCode !== 0) {
-        root.state = "error"
+        root.runState = "error"
         root.clearStage()
         errorTimer.restart()
         return
       }
       if (root.startNextQueuedPipeline()) return
-      root.state = "idle"
+      root.runState = "idle"
       root.clearStage()
     }
   }
@@ -339,7 +337,7 @@ BarWidget {
       // Drain any queued item once the error flash has had its moment,
       // instead of going idle and stranding it — mirrors the immediate
       // drain in urlProc.onExited's own failure branch.
-      if (root.state === "error" && !root.startNextQueuedPipeline()) root.state = "idle"
+      if (root.runState === "error" && !root.startNextQueuedPipeline()) root.runState = "idle"
     }
   }
 
@@ -349,14 +347,14 @@ BarWidget {
     bar: root.bar
     // While processing, show the live stage icon so the bar reflects which
     // step is running; fall back to the hourglass before the first stage.
-    text: root.state === "processing"
+    text: root.runState === "processing"
       ? (root.stageIcon !== "" ? root.stageIcon : "⏳")
-      : (root.state === "error" ? "⚠️" : "🎬")
+      : (root.runState === "error" ? "⚠️" : "🎬")
     slotSize: Style.bar.statusSlot
     fontSize: Style.font.caption
-    tooltipText: root.state === "processing"
-      ? (root.stageLabel !== "" ? root.stageLabel + "…" : "Capturing YouTube transcript…") + root.queueSuffix
-      : "Capture YouTube transcript to Obsidian"
+    tooltipText: root.runState === "processing"
+      ? root.progressStatus
+      : strings.t("tooltip.idle")
 
     onPressed: function(b) {
       root.togglePanel()

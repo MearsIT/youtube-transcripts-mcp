@@ -7,6 +7,8 @@ import qs.Ui
 
 Panel {
   id: root
+  Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
+
   moduleName: "youtube-captions"
   ipcTarget: ""
   manageIpc: false
@@ -17,17 +19,16 @@ Panel {
   property string stageLabel: ""
   property string videoUrl: ""
   property bool running: false
-  property string queueSuffix: ""
   readonly property color foreground: bar ? bar.foreground : Color.foreground
   readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
   readonly property var steps: [
-    { rank: 1, icon: "🔗", label: "Found video" },
-    { rank: 2, icon: "⬇️", label: "Fetching captions" },
-    { rank: 3, icon: "✅", label: "Captions ready" },
-    { rank: 4, icon: "🤖", label: "Starting Claude" },
-    { rank: 5, icon: "📖", label: "Reading transcript" },
-    { rank: 6, icon: "🧠", label: "Summarising" },
-    { rank: 7, icon: "✍️", label: "Writing note" }
+    { rank: 1, icon: "🔗", label: strings.t("stage.1") },
+    { rank: 2, icon: "⬇️", label: strings.t("stage.2") },
+    { rank: 3, icon: "✅", label: strings.t("stage.3") },
+    { rank: 4, icon: "🤖", label: strings.t("stage.4") },
+    { rank: 5, icon: "📖", label: strings.t("stage.5") },
+    { rank: 6, icon: "🧠", label: strings.t("stage.6") },
+    { rank: 7, icon: "✍️", label: strings.t("stage.7") }
   ]
 
   property string lastTitle: ""
@@ -119,14 +120,14 @@ Panel {
             spacing: Style.space(2)
 
             PlainLabel {
-              text: "YouTube Captions"
+              text: strings.t("title")
               font.pixelSize: Style.font.title
               font.bold: true
             }
 
             PlainLabel {
               width: parent.width
-              text: (root.running ? (root.stageLabel || "Working") + "…" + root.queueSuffix : "Ready").toUpperCase()
+              text: (root.running ? root.stageLabel : strings.t("ready")).toUpperCase()
               color: Qt.darker(root.foreground, 1.4)
               font.bold: true
               font.letterSpacing: 1.2
@@ -140,12 +141,12 @@ Panel {
             width: parent.width
             spacing: Style.space(10)
 
-            SectionLabel { text: "Video URL" }
+            SectionLabel { text: strings.t("videoUrl") }
 
             TextField {
               id: urlField
               width: parent.width
-              placeholderText: "Leave blank to use the current browser video"
+              placeholderText: strings.t("placeholder")
               foreground: root.foreground
               font.family: root.fontFamily
               maximumLength: 4096
@@ -158,12 +159,12 @@ Panel {
               enabled: !root.running && !!root.hostWidget
 
               ActionButton {
-                text: "Paste"
+                text: strings.t("paste")
                 onClicked: urlField.text = Quickshell.clipboardText.trim()
               }
 
               ActionButton {
-                text: "Summarise"
+                text: strings.t("summarise")
                 selected: true
                 onClicked: root.hostWidget.summarise(urlField.text)
               }
@@ -177,7 +178,7 @@ Panel {
             visible: root.running
             spacing: Style.space(10)
 
-            SectionLabel { text: "Progress" }
+            SectionLabel { text: strings.t("progress") }
 
             PlainLabel {
               width: parent.width
@@ -215,7 +216,7 @@ Panel {
             }
 
             ActionButton {
-              text: "Stop"
+              text: strings.t("stop")
               foreground: Color.urgent
               enabled: !!root.hostWidget
               onClicked: root.hostWidget.stop()
@@ -228,11 +229,11 @@ Panel {
             width: parent.width
             spacing: Style.space(10)
 
-            SectionLabel { text: "Last summary" }
+            SectionLabel { text: strings.t("lastSummary") }
 
             PlainLabel {
               width: parent.width
-              text: root.lastTitle || "No summary yet"
+              text: root.lastTitle || strings.t("noSummary")
               color: root.lastUri ? root.foreground : Qt.darker(root.foreground, 1.4)
               font.pixelSize: Style.font.body
               elide: Text.ElideRight
@@ -243,13 +244,13 @@ Panel {
               visible: root.lastUri !== ""
 
               ActionButton {
-                text: "Open in Obsidian"
+                text: strings.t("open")
                 selected: true
                 onClicked: openNote.running = true
               }
 
               ActionButton {
-                text: "Copy link"
+                text: strings.t("copy")
                 onClicked: Quickshell.clipboardText = root.lastUri
               }
             }

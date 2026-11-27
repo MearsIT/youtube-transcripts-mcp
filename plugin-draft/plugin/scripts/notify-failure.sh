@@ -38,4 +38,7 @@ case "$CAUSE" in
     body="${DETAIL:-Unknown error.}" ;;
 esac
 
+# Notification bodies can render markup.
+body=$(printf '%s' "$body" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g')
+
 notify-send -u normal -i dialog-error "$title" "$body"
