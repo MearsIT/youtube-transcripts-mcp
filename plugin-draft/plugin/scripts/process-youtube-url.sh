@@ -80,19 +80,8 @@ NOTE_FILENAME=$(jq -r '.noteFilename' <<< "$fetch_json")
 TRANSCRIPT_PATH=$(jq -r '.transcriptPath' <<< "$fetch_json")
 stage "✅" "Captions ready" 3
 
-tmp=$(mktemp) || { "$SCRIPT_DIR/notify-failure.sh" io "Could not create the watcher output file."; exit 1; }
-
-# Watcher first (KTD4): close_write only fires after content is flushed, and
-# starting before the launch means a fast completion cannot slip through.
-# Recursive (-r): the note's folder is chosen by the tool's own topic-match
-# guidance now, not fixed to NOTES_DIR's top level, so any Reference/<Topic>/
-# subfolder must be watched too. %w%f yields the full path directly.
-# Brace-grouped with 200>&- (KTD2): a trailing redirection on a pipeline only
-# closes fd 200 for the last stage, which would leave inotifywait itself
-# holding the lock open if it outlives this script.
-{ inotifywait -q -r -e close_write --include '.*\.md$' -t "$TIMEOUT" \
-              --format '%w%f' "$NOTES_DIR" > "$tmp"; } 200>&- &
-watcher=$!
+# Marker file: the note we wait for must be newer than this.
+tmp=$(mktemp) || { "$SCRIPT_DIR/notify-failure.sh" io "Could not create the marker file."; exit 1; }
 
 prompt=$(< "$SCRIPT_DIR/claude-prompt-template.txt")
 prompt=${prompt//\{\{URL\}\}/"$URL"}
@@ -112,27 +101,27 @@ debug "Launching Claude"
 # keep holding the lock after this script has otherwise finished a run.
 if [ "$DEBUG" = "1" ]; then
   # Debug mode: capture full Claude output including tool responses
-  { printf '%s' "$prompt" | claude "${claude_args[@]}" \
+  { printf '%s' "$prompt" | timeout "$TIMEOUT" claude "${claude_args[@]}" \
     2> >(tee -a "$DEBUG_LOG" >&2) \
     | tee -a "$DEBUG_LOG" \
     | "$SCRIPT_DIR/stream-to-stage.sh" "$STATUS" "$URL"; } 200>&- &
 else
   # Normal mode: suppress stderr
-  { printf '%s' "$prompt" | claude "${claude_args[@]}" \
+  { printf '%s' "$prompt" | timeout "$TIMEOUT" claude "${claude_args[@]}" \
     2>/dev/null | "$SCRIPT_DIR/stream-to-stage.sh" "$STATUS" "$URL"; } 200>&- &
 fi
 claude_pipe=$!
 
-if ! wait "$watcher"; then
-  debug "Watcher timeout - no note file appeared within $TIMEOUT seconds"
-  kill "$claude_pipe" 2>/dev/null
-  pkill -P "$claude_pipe" 2>/dev/null
+# Wait for Claude to finish (timeout kills it after $TIMEOUT s), then look for
+# the note by its exact required filename. No file watcher: it missed notes
+# that Claude saves by rename, and it could match an unrelated save.
+wait "$claude_pipe"
+note=$(find "$NOTES_DIR" -type f -name "$NOTE_FILENAME" -newer "$tmp" -print -quit 2>/dev/null)
+if [ -z "$note" ]; then
+  debug "No note named $NOTE_FILENAME appeared (timeout $TIMEOUT s or Claude failed)"
   "$SCRIPT_DIR/notify-failure.sh" timeout "$URL"
   exit 1
 fi
-
-note=$(cat "$tmp")
-[ -n "$note" ] || { debug "Empty note path from watcher"; "$SCRIPT_DIR/notify-failure.sh" timeout "$URL"; exit 1; }
 
 debug "Note created: $note"
 # Title contract (U5): the vault convention leaves the title unquoted unless

@@ -43,8 +43,6 @@ printf '%s\n' \
   '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Write"}]}}' \
   '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Read"}]}}' \
   '{"type":"user","message":{"content":[{"type":"tool_result"}]}}'
-# Allow the recursive watch to initialise before closing the note.
-sleep 0.2
 printf 'title: <b>Dry & ready</b>\tplain\n' > "$YT_NOTES_DIR/Topic/$DRY_NOTE"
 printf '%s\n' '{"type":"result","subtype":"success"}'
 FAKE
