@@ -1,0 +1,17 @@
+# Master plan
+
+Goal: replace the MCP server with a Rust CLI `yt-note` that does the same work.
+Contract: `cli-contract.md`.
+
+Phase 1 (now): CLI build in `rust/`. Gate: `cargo test`, `cargo clippy -- -D warnings`, and a live run on one real video.
+Phase 2 (later, needs go): rewire the plugin. Phase 3: retire the MCP server.
+
+## Step log
+- 2026-11-27: contract written. Phase 1 brief sent.
+- 2026-11-27: CLI merged to master (merge commit, not pushed). 25 tests, clippy clean, live run ok.
+- 2026-11-27: plugin draft merged to master under plugin-draft/ (not installed). Fixed fallback folder. Needs install approval.
+- 2026-11-27: INSTALLED. yt-note -> ~/.local/bin; 5 plugin scripts replaced; old scripts in ~/.cache/youtube-captions-backup/. Live bar test pending (owner).
+- 2026-11-27: panel redesign draft merged (plugin-draft/plugin/). Not installed. Needs install approval.
+- 2026-11-27: panel INSTALLED. Backup ~/youtube-captions-backup.UuVYkpM1. Owner visual check pending.
+- 2026-11-27: yt-note-mcp merged (35 tests). Not installed; Desktop config unchanged.
+- 2026-11-27: yt-note-mcp INSTALLED; Desktop config youtube-transcripts entry now yt-note-mcp. Backup /home/jandal/.config/Claude/claude_desktop_config.json.bak.1795816098
