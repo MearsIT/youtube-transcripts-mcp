@@ -22,3 +22,6 @@ Thumbs.db
 # Test files
 test-*.js
 test.wav
+
+# Rust CLI build output
+rust/target
