@@ -130,6 +130,8 @@ if ! wait "$watcher"; then
   exit 1
 fi
 
+# Drain the final stage before the exit trap removes the status file.
+wait "$claude_pipe"
 note=$(cat "$tmp")
 [ -n "$note" ] || { debug "Empty note path from watcher"; "$SCRIPT_DIR/notify-failure.sh" timeout "$URL"; exit 1; }
 
