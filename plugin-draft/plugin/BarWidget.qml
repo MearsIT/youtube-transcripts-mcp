@@ -135,6 +135,19 @@ BarWidget {
     root.startNextExtraction()
   }
 
+  function summarise(input) {
+    if (root.state === "processing" || root.extracting || pipelineProc.running || root.queueCount > 0) return
+    var url = input.trim()
+    if (url === "") {
+      root.capture()
+      return
+    }
+    root.clearStage()
+    root.state = "processing"
+    pipelineProc.command = [root.script("process-youtube-url.sh"), url]
+    pipelineProc.running = true
+  }
+
   function startNextExtraction() {
     if (root.extracting || root.extractIntents.length === 0) return
     root.extracting = true

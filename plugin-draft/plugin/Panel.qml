@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls as Controls
+import Quickshell
 import qs.Commons
 import qs.Ui
 
@@ -109,19 +110,33 @@ Panel {
             width: parent.width
             spacing: Style.space(10)
 
-            SectionLabel { text: "Capture" }
+            SectionLabel { text: "Video URL" }
 
-            PlainLabel {
+            TextField {
+              id: urlField
               width: parent.width
-              text: "Summarise the current YouTube video into an Obsidian note."
-              wrapMode: Text.WordWrap
+              placeholderText: "Leave blank to use the current browser video"
+              foreground: root.foreground
+              font.family: root.fontFamily
+              maximumLength: 4096
+              enabled: !root.running
+              onAccepted: if (root.hostWidget) root.hostWidget.summarise(text)
             }
 
-            ActionButton {
-              text: "Summarise"
-              selected: true
+            Row {
+              spacing: Style.spacing.xs
               enabled: !root.running && !!root.hostWidget
-              onClicked: root.hostWidget.capture()
+
+              ActionButton {
+                text: "Paste"
+                onClicked: urlField.text = Quickshell.clipboardText.trim()
+              }
+
+              ActionButton {
+                text: "Summarise"
+                selected: true
+                onClicked: root.hostWidget.summarise(urlField.text)
+              }
             }
           }
 
