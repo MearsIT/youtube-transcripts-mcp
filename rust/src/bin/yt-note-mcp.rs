@@ -51,9 +51,43 @@ fn dispatch(request: &Value) -> Option<Value> {
 }
 
 fn tools() -> Value {
-    json!({"tools": []})
+    json!({"tools": [{
+        "name": "fetch_youtube_captions",
+        "description": "Fetch and clean YouTube captions and return Obsidian note instructions",
+        "inputSchema": {"type":"object", "properties":{"url":{"type":"string"}}, "required":["url"]}
+    }]})
 }
 
-fn call(_: &Value) -> Result<Value, &'static str> {
-    Err("Unknown tool")
+fn call(params: &Value) -> Result<Value, &'static str> {
+    let args = &params["arguments"];
+    let result = match params["name"].as_str() {
+        Some("fetch_youtube_captions") => fetch_captions(required_string(args, "url")?),
+        _ => return Err("Unknown tool"),
+    };
+    let is_error = result.is_err();
+    let text = result.unwrap_or_else(|message| message);
+    Ok(json!({"content":[{"type":"text", "text":text}], "isError":is_error}))
+}
+
+fn required_string<'a>(args: &'a Value, key: &str) -> Result<&'a str, &'static str> {
+    args[key].as_str().ok_or("Missing or invalid tool argument")
+}
+
+fn fetch_captions(url: &str) -> Result<String, String> {
+    let out = std::env::var_os("YT_VAULT_ROOT").map_or_else(yt_note::default_out, |root| {
+        std::path::PathBuf::from(root).join("Transcripts/yt")
+    });
+    let fetched = yt_note::fetch(url, &out).map_err(|failure| failure.message)?;
+    Ok(format!(
+        "Video URL: {}\nTitle: {}\nRequired note filename: {}\nTranscript path: {}\nStats: {} lines, {} words, {} characters\n\n{}\n## Cleaned transcript\n\n{}",
+        fetched.url,
+        fetched.title,
+        fetched.note_filename,
+        fetched.transcript_path,
+        fetched.stats.lines,
+        fetched.stats.words,
+        fetched.stats.characters,
+        include_str!("../note_instructions.md"),
+        fetched.text,
+    ))
 }
