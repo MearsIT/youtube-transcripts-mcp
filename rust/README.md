@@ -1,7 +1,6 @@
 # yt-note
 
-A small Rust CLI. It fetches YouTube captions with `yt-dlp`, cleans them and saves the text.
-It replaces the TypeScript MCP server for this job.
+The `yt-note` CLI and `yt-note-mcp` server share the same Rust code for fetching YouTube captions with `yt-dlp`, cleaning them and saving the transcript.
 
 ## Requirements
 
@@ -13,7 +12,7 @@ It replaces the TypeScript MCP server for this job.
     cd rust
     cargo build --release
 
-The binary is `target/release/yt-note`.
+The binaries are `target/release/yt-note` and `target/release/yt-note-mcp`.
 
 ## Usage
 
@@ -57,6 +56,19 @@ Failure:
 | `io`          | 6    |
 
 Timeouts: 30 s for metadata, 60 s for the caption download.
+
+## Claude Desktop (MCP)
+
+- `fetch_youtube_captions` (`url`): fetches captions and returns the title, required note filename, transcript path, stats, note format, and cleaned text.
+- `save_note` (`filename`, `content`, optional `folder`): saves a Markdown note up to 1 MiB without overwriting an existing file. Use an existing folder one or two levels below `Reference/`, or omit the folder to use `Reference/YouTube/`. A missing topic folder also falls back to `Reference/YouTube/`. Returns the saved path and Obsidian URI and updates `~/.cache/youtube-captions.last`.
+
+The server uses `~/Documents/Obsidian/METJM` as its vault root. Set `YT_VAULT_ROOT` in the server environment to override it. Transcripts go in `Transcripts/yt` under that root. Ensure `yt-dlp` is on Claude Desktop's `PATH`.
+
+Example Claude Desktop configuration (assumes the binary is installed at the path shown):
+
+```json
+{"mcpServers":{"youtube-transcripts":{"command":"/home/jandal/.local/bin/yt-note-mcp"}}}
+```
 
 ## Test
 
