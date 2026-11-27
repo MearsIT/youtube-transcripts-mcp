@@ -311,6 +311,7 @@ BarWidget {
   Process {
     id: pipelineProc
     onExited: function(exitCode, status) {
+      if (panelLoader.item) panelLoader.item.reloadLastSummary()
       // Check exitCode before draining the queue: a failed run must still
       // flash the error state so it's visible, not get silently papered
       // over by immediately starting the next queued pipeline. errorTimer

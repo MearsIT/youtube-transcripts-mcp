@@ -48,7 +48,8 @@ debug "Lock acquired"
 stage "🔗" "Found video" 1
 
 tmp=
-trap 'rm -f -- "${tmp:-$STATUS.$$}" "$STATUS" "$STATUS.$$"' EXIT
+last_tmp=
+trap 'rm -f -- "${tmp:-$STATUS.$$}" "$STATUS" "$STATUS.$$"; if [[ -n "$last_tmp" ]]; then rm -f -- "$last_tmp"; fi' EXIT
 
 stage "⬇️" "Fetching captions" 2
 fetch_args=(fetch "$URL" --json)
@@ -130,8 +131,6 @@ if ! wait "$watcher"; then
   exit 1
 fi
 
-# Drain the final stage before the exit trap removes the status file.
-wait "$claude_pipe"
 note=$(cat "$tmp")
 [ -n "$note" ] || { debug "Empty note path from watcher"; "$SCRIPT_DIR/notify-failure.sh" timeout "$URL"; exit 1; }
 
@@ -147,6 +146,22 @@ title=$(sed -n 's/^title:[[:space:]]*//p' "$note" | head -1 | sed 's/^"//; s/"$/
 # opens correctly for anything under the vault; only the fallback case fails).
 note_rel="${note#"$VAULT_ROOT"/}"
 
+save_last() {
+  local last="$HOME/.cache/youtube-captions.last" encoded timestamp path_field
+  [[ "$note_rel" != /* ]] || return 1
+  encoded=$(jq -rn --arg f "$note_rel" '$f|@uri') || return 1
+  timestamp=$(date -u '+%Y-%m-%dT%H:%M:%SZ') || return 1
+  mkdir -p -- "${last%/*}" || return 1
+  last_tmp=$(mktemp "$last.XXXXXXXX") || return 1
+  path_field=${note_rel//[$'\t\r\n']/ }
+  printf '%s\t%s\t%s\t%s\n' "${title//[$'\t\r\n']/ }" "$path_field" \
+    "obsidian://open?vault=METJM&file=$encoded" "$timestamp" > "$last_tmp" &&
+    mv -f -- "$last_tmp" "$last"
+}
+save_last || printf 'Could not save the last summary link.\n' >&2
+
+# Drain the final stage before removing the status file.
+wait "$claude_pipe"
 { "$SCRIPT_DIR/notify-completion.sh" "$note_rel" "$title"; } 200>&- &
 disown
 

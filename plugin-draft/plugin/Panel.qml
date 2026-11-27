@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls as Controls
 import Quickshell
+import Quickshell.Io
 import qs.Commons
 import qs.Ui
 
@@ -29,7 +30,36 @@ Panel {
     { rank: 7, icon: "✍️", label: "Writing note" }
   ]
 
+  property string lastTitle: ""
+  property string lastUri: ""
+
   function openFromHotkey() { root.controller.show() }
+  function reloadLastSummary() { lastFile.reload() }
+  onOpenedChanged: if (opened) reloadLastSummary()
+
+  FileView {
+    id: lastFile
+    path: Quickshell.env("HOME") + "/.cache/youtube-captions.last"
+    printErrors: false
+    onLoadFailed: {
+      root.lastTitle = ""
+      root.lastUri = ""
+    }
+    onLoaded: {
+      const fields = text().replace(/\n$/, "").split("\t")
+      const valid = fields.length === 4 && fields[0] !== "" && fields[1] !== ""
+        && fields[2].length <= 16384
+        && /^obsidian:\/\/open\?vault=METJM&file=(?:[A-Za-z0-9._~-]|%[0-9A-Fa-f]{2})+$/.test(fields[2])
+        && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(fields[3])
+      root.lastTitle = valid ? fields[0].slice(0, 512) : ""
+      root.lastUri = valid ? fields[2] : ""
+    }
+  }
+
+  Process {
+    id: openNote
+    command: ["xdg-open", root.lastUri]
+  }
 
   component PlainLabel: Text {
     textFormat: Text.PlainText
@@ -189,6 +219,39 @@ Panel {
               foreground: Color.urgent
               enabled: !!root.hostWidget
               onClicked: root.hostWidget.stop()
+            }
+          }
+
+          Divider {}
+
+          Column {
+            width: parent.width
+            spacing: Style.space(10)
+
+            SectionLabel { text: "Last summary" }
+
+            PlainLabel {
+              width: parent.width
+              text: root.lastTitle || "No summary yet"
+              color: root.lastUri ? root.foreground : Qt.darker(root.foreground, 1.4)
+              font.pixelSize: Style.font.body
+              elide: Text.ElideRight
+            }
+
+            Row {
+              spacing: Style.spacing.xs
+              visible: root.lastUri !== ""
+
+              ActionButton {
+                text: "Open in Obsidian"
+                selected: true
+                onClicked: openNote.running = true
+              }
+
+              ActionButton {
+                text: "Copy link"
+                onClicked: Quickshell.clipboardText = root.lastUri
+              }
             }
           }
 
