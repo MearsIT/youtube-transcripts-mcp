@@ -119,8 +119,12 @@ fn non_interactive_requires_applicable_flags() {
 #[test]
 fn interactive_folder_defaults_and_confirmed_overwrite() {
     let home = TestHome::new();
-    let out = ok(home.setup(&[], "\n\ncustom\nmy-tool --stdin\n"));
+    let out = ok(home.setup(&[], "\n\n\n\ncustom\nmy-tool --stdin\n\n"));
     assert!(out.contains("Use Obsidian? [y/N]"));
+    assert!(out.contains("Transcripts subfolder [transcripts]"));
+    assert!(out.contains("Folders to create:"));
+    assert!(home.home().join("yt-note/transcripts").is_dir());
+    assert!(home.home().join("yt-note/notes").is_dir());
     let saved = Config::load(&home.path()).unwrap();
     assert_eq!(saved.notes_dir, Some(home.home().join("yt-note")));
     assert_eq!(saved.agent.name, AgentName::Custom);
@@ -130,7 +134,7 @@ fn interactive_folder_defaults_and_confirmed_overwrite() {
         Config::load(&home.path()).unwrap().agent.name,
         AgentName::Custom
     );
-    ok(home.setup(&[], "y\nn\nsecond\nnone\n"));
+    ok(home.setup(&[], "y\nn\nsecond\n\n\nnone\n\n"));
     assert_eq!(
         Config::load(&home.path()).unwrap().notes_dir,
         Some(home.home().join("second"))
@@ -152,13 +156,129 @@ fn interactive_picks_registered_obsidian_vault() {
         serde_json::json!({"vaults":{"one":{"path":vault}}}).to_string(),
     )
     .unwrap();
-    let out = ok(home.setup(&[], "\n1\ncodex\n"));
+    let out = ok(home.setup(&[], "\n1\n\n\ncodex\n\n"));
     assert!(out.contains("Use Obsidian? [Y/n]"));
+    assert!(out.contains("Transcripts subfolder [YouTube/Transcripts]"));
+    assert!(out.contains("Notes subfolder [YouTube/Notes]"));
+    assert!(out.contains("Folders to create:"));
+    assert!(vault.join("YouTube/Transcripts").is_dir());
+    assert!(vault.join("YouTube/Notes").is_dir());
     let saved = Config::load(&home.path()).unwrap();
     assert_eq!(saved.mode, Mode::Obsidian);
     assert_eq!(saved.notes_dir, Some(vault));
     assert_eq!(saved.vault.as_deref(), Some("A Vault"));
     assert_eq!(saved.agent.name, AgentName::Codex);
+    assert_eq!(
+        saved.transcripts_subdir,
+        Some(PathBuf::from("YouTube/Transcripts"))
+    );
+    assert_eq!(saved.summaries_subdir, Some(PathBuf::from("YouTube/Notes")));
+}
+
+// A home with Obsidian installed and one registered vault.
+fn obsidian_home() -> (TestHome, PathBuf) {
+    let home = TestHome::new();
+    let exe = home.home().join("obsidian");
+    fs::write(&exe, "").unwrap();
+    fs::set_permissions(&exe, fs::Permissions::from_mode(0o755)).unwrap();
+    let vault = home.home().join("A Vault");
+    fs::create_dir(&vault).unwrap();
+    let registry = home.home().join("xdg/obsidian");
+    fs::create_dir_all(&registry).unwrap();
+    fs::write(
+        registry.join("obsidian.json"),
+        serde_json::json!({"vaults":{"one":{"path":vault}}}).to_string(),
+    )
+    .unwrap();
+    (home, vault)
+}
+
+#[test]
+fn declining_folder_creation_saves_nothing() {
+    let (home, vault) = obsidian_home();
+    let out = ok(home.setup(&[], "\n1\n\n\ncodex\nn\n"));
+    assert!(out.contains("Folders to create:"));
+    assert!(out.contains("Config unchanged"));
+    assert!(!home.path().exists());
+    assert!(!vault.join("YouTube").exists());
+}
+
+#[test]
+fn invalid_subfolder_is_asked_again() {
+    let (home, vault) = obsidian_home();
+    let out = ok(home.setup(&[], "\n1\n../escape\n/abs\nTr/Sub\n\ncodex\n\n"));
+    assert!(out.matches("Enter a relative subfolder").count() >= 2);
+    let saved = Config::load(&home.path()).unwrap();
+    assert_eq!(saved.transcripts_subdir, Some(PathBuf::from("Tr/Sub")));
+    assert!(vault.join("Tr/Sub").is_dir());
+    assert!(!vault.parent().unwrap().join("escape").exists());
+}
+
+#[test]
+fn existing_folders_are_reused_not_recreated() {
+    let (home, vault) = obsidian_home();
+    fs::create_dir_all(vault.join("YouTube/Notes")).unwrap();
+    fs::write(vault.join("YouTube/Notes/keep.md"), "keep").unwrap();
+    let out = ok(home.setup(&[], "\n1\n\n\ncodex\n\n"));
+    assert!(out.contains("Folders to reuse:"));
+    assert_eq!(
+        fs::read_to_string(vault.join("YouTube/Notes/keep.md")).unwrap(),
+        "keep"
+    );
+}
+
+#[test]
+fn non_interactive_subdir_flags_create_nested_folders() {
+    let (home, vault) = obsidian_home();
+    ok(home.setup(
+        &[
+            "--non-interactive",
+            "--mode",
+            "obsidian",
+            "--notes-dir",
+            vault.to_str().unwrap(),
+            "--vault",
+            "A Vault",
+            "--agent",
+            "none",
+            "--transcripts-subdir",
+            "a/b",
+            "--summaries-subdir",
+            "c",
+        ],
+        "",
+    ));
+    assert!(vault.join("a/b").is_dir());
+    assert!(vault.join("c").is_dir());
+    let saved = Config::load(&home.path()).unwrap();
+    assert_eq!(saved.summaries_subdir, Some(PathBuf::from("c")));
+}
+
+#[test]
+fn symlinked_subfolder_is_refused() {
+    let (home, vault) = obsidian_home();
+    let outside = home.home().join("outside");
+    fs::create_dir(&outside).unwrap();
+    symlink(&outside, vault.join("YouTube")).unwrap();
+    let out = home.setup(
+        &[
+            "--non-interactive",
+            "--mode",
+            "obsidian",
+            "--notes-dir",
+            vault.to_str().unwrap(),
+            "--vault",
+            "A Vault",
+            "--agent",
+            "none",
+            "--summaries-subdir",
+            "YouTube/Notes",
+        ],
+        "",
+    );
+    assert!(!out.status.success());
+    assert_eq!(fs::read_dir(&outside).unwrap().count(), 0);
+    assert!(!home.path().exists());
 }
 
 #[test]

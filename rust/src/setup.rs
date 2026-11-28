@@ -22,6 +22,10 @@ pub struct Setup {
     agent: Option<String>,
     #[arg(long, requires = "non_interactive")]
     agent_cmd: Option<String>,
+    #[arg(long, requires = "non_interactive")]
+    transcripts_subdir: Option<PathBuf>,
+    #[arg(long, requires = "non_interactive")]
+    summaries_subdir: Option<PathBuf>,
 }
 
 impl Setup {
@@ -39,7 +43,11 @@ impl Setup {
             } else {
                 // No file: show the defaults the tools use.
                 writeln!(output, "# No config file. Built-in defaults:")?;
-                write!(output, "{}", toml::to_string_pretty(&config::Config::default())?)?;
+                write!(
+                    output,
+                    "{}",
+                    toml::to_string_pretty(&config::Config::default())?
+                )?;
             }
             return Ok(());
         }
@@ -80,7 +88,8 @@ impl Setup {
                 notes_dir: self.notes_dir,
                 vault: self.vault,
                 agent: agent(self.agent.as_deref().unwrap(), self.agent_cmd)?,
-                ..Config::default()
+                transcripts_subdir: self.transcripts_subdir,
+                summaries_subdir: self.summaries_subdir,
             }
         } else {
             interactive(&mut input, &mut output, &home)?
@@ -95,21 +104,6 @@ impl Setup {
         config.summaries_subdir = Some(config.summary_subdir().into());
         if config.mode == Mode::Folder {
             ensure!(config.vault.is_none(), "--vault is only for Obsidian mode");
-            fs::create_dir_all(&dir)?;
-            let root = dir.canonicalize()?;
-            for subdir in [config.transcript_subdir(), config.summary_subdir()] {
-                let child = root.join(subdir);
-                match fs::create_dir(&child) {
-                    Ok(()) => (),
-                    Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => (),
-                    Err(e) => return Err(e.into()),
-                }
-                ensure!(
-                    child.is_dir() && child.canonicalize()?.starts_with(&root),
-                    "Folder leaves the notes directory: {}",
-                    child.display()
-                );
-            }
         } else {
             ensure!(
                 config
@@ -123,6 +117,40 @@ impl Setup {
                 "Vault directory does not exist: {}",
                 dir.display()
             );
+        }
+        let subdirs = [
+            check_subdir(config.transcript_subdir())?,
+            check_subdir(config.summary_subdir())?,
+        ];
+        let root_missing = !dir.is_dir();
+        let (create, reuse) = plan(&dir, &subdirs, root_missing)?;
+        if root_missing || !create.is_empty() {
+            writeln!(output, "Folders to create:")?;
+            if root_missing {
+                writeln!(output, "  {}", dir.display())?;
+            }
+            for sub in &create {
+                writeln!(output, "  {}", dir.join(sub).display())?;
+            }
+            if !reuse.is_empty() {
+                writeln!(output, "Folders to reuse:")?;
+                for sub in &reuse {
+                    writeln!(output, "  {}", dir.join(sub).display())?;
+                }
+            }
+            if !self.non_interactive
+                && !yes_no(&mut input, &mut output, "Create these folders?", true)?
+            {
+                writeln!(output, "Config unchanged.")?;
+                return Ok(());
+            }
+        }
+        if root_missing {
+            fs::create_dir_all(&dir)?;
+        }
+        let root = dir.canonicalize()?;
+        for sub in &subdirs {
+            make_subdir(&root, sub)?;
         }
         config.notes_dir = Some(dir.canonicalize()?);
         config.save(&path, overwrite)?;
@@ -169,6 +197,12 @@ fn interactive(input: &mut impl BufRead, output: &mut impl Write, home: &Path) -
             None,
         )
     };
+    let (default_transcripts, default_notes) = match mode {
+        Mode::Obsidian => ("YouTube/Transcripts", "YouTube/Notes"),
+        Mode::Folder => ("transcripts", "notes"),
+    };
+    let transcripts = ask_subdir(input, output, "Transcripts subfolder", default_transcripts)?;
+    let notes = ask_subdir(input, output, "Notes subfolder", default_notes)?;
     let name = ask(
         input,
         output,
@@ -183,8 +217,9 @@ fn interactive(input: &mut impl BufRead, output: &mut impl Write, home: &Path) -
         mode,
         notes_dir: Some(notes_dir),
         vault,
+        transcripts_subdir: Some(transcripts),
+        summaries_subdir: Some(notes),
         agent: agent(if name.is_empty() { "claude" } else { &name }, cmd)?,
-        ..Config::default()
     })
 }
 
@@ -278,4 +313,93 @@ fn yes_no(
             _ => writeln!(output, "Enter yes or no.")?,
         }
     }
+}
+
+/// Ask for a relative subfolder. Ask again until the answer is valid.
+fn ask_subdir(
+    input: &mut impl BufRead,
+    output: &mut impl Write,
+    label: &str,
+    default: &str,
+) -> Result<PathBuf> {
+    loop {
+        let answer = ask(input, output, &format!("{label} [{default}]: "))?;
+        let answer = if answer.is_empty() { default } else { &answer };
+        match check_subdir(Path::new(answer)) {
+            Ok(path) => return Ok(path),
+            Err(error) => writeln!(output, "{error}")?,
+        }
+    }
+}
+
+/// A subfolder must be relative and stay inside the notes root.
+fn check_subdir(path: &Path) -> Result<PathBuf> {
+    ensure!(
+        path.to_str()
+            .is_some_and(|s| !s.contains(['\\', ':', '\0']))
+            && !path.as_os_str().is_empty()
+            && path
+                .components()
+                .all(|c| matches!(c, std::path::Component::Normal(_))),
+        "Enter a relative subfolder inside the notes folder: {}",
+        path.display()
+    );
+    Ok(path.to_path_buf())
+}
+
+/// Split the subfolders into ones to create and ones that already exist.
+fn plan(
+    root: &Path,
+    subdirs: &[PathBuf],
+    root_missing: bool,
+) -> Result<(Vec<PathBuf>, Vec<PathBuf>)> {
+    let (mut create, mut reuse) = (Vec::new(), Vec::new());
+    for sub in subdirs {
+        let mut path = root.to_path_buf();
+        let mut exists = !root_missing;
+        for part in sub {
+            path.push(part);
+            if !exists {
+                break;
+            }
+            match fs::symlink_metadata(&path) {
+                Ok(meta) => ensure!(
+                    meta.is_dir() && !meta.file_type().is_symlink(),
+                    "Not a plain folder: {}",
+                    path.display()
+                ),
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => exists = false,
+                Err(e) => return Err(e.into()),
+            }
+        }
+        if exists {
+            reuse.push(sub.clone());
+        } else {
+            create.push(sub.clone());
+        }
+    }
+    Ok((create, reuse))
+}
+
+/// Create a subfolder one level at a time. Refuse a symlink on the way.
+fn make_subdir(root: &Path, sub: &Path) -> Result<()> {
+    let mut path = root.to_path_buf();
+    for part in sub {
+        path.push(part);
+        match fs::symlink_metadata(&path) {
+            Ok(meta) => ensure!(
+                meta.is_dir() && !meta.file_type().is_symlink(),
+                "Not a plain folder: {}",
+                path.display()
+            ),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => fs::create_dir(&path)?,
+            Err(e) => return Err(e.into()),
+        }
+    }
+    ensure!(
+        path.canonicalize()?.starts_with(root),
+        "Folder leaves the notes directory: {}",
+        path.display()
+    );
+    Ok(())
 }

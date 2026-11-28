@@ -16,6 +16,8 @@ The binaries are `target/release/yt-note` and `target/release/yt-note-mcp`.
 
 ## Setup
 
+Run `yt-note setup`. It asks, in order: use Obsidian (a numbered list of the vaults Obsidian already knows), the transcripts and notes subfolders (defaults `YouTube/Transcripts` and `YouTube/Notes`; folder mode `transcripts` and `notes`), and the summary agent. It then lists the folders it will create and the ones it will reuse, and asks before it creates anything. Pass `--transcripts-subdir` and `--summaries-subdir` in non-interactive mode. Setup refuses a symlinked subfolder.
+
 Run `yt-note setup` to pick an Obsidian vault or a plain notes folder. Folder mode defaults to `~/yt-note` and creates `transcripts/` and `notes/`. Setup records your summary agent preference; `yt-note fetch` itself only saves transcripts.
 
     yt-note setup --non-interactive --mode folder --notes-dir "$HOME/yt-note" --agent none
