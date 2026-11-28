@@ -20,3 +20,4 @@
 | CLN-1 | Cleanup | Leave the ArtCraft note in Reference/Technology/. No move. | decided | 2026-11-28 |
 | PNL-1 | Panel | Rotating status words show in the panel header only. Plus a small save-location line under the title. | decided | 2026-11-28 |
 | NXT-1 | Next | Push master. | decided | 2026-11-28 |
+| CLN-2 | Cleanup | Keep the vault discovery idea: pick a vault from the list of Obsidian-registered vaults, then confirm subfolders. Terminal `yt-note setup` already lists vaults; subfolder questions and create-confirm are missing. Worktree kept until ported. | decided | 2026-11-28 |
