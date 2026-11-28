@@ -28,8 +28,8 @@ Last updated: 2026-11-28. Branch `master`, pushed (owner approved). Everything i
 - Resolution order everywhere: env var (`YT_VAULT_ROOT`, `YT_VAULT`, `YT_NOTES_DIR`), then config, then old METJM defaults.
 
 ## Machine-local state
-- Installed: `~/.local/bin/yt-note`, `yt-note-mcp` (current master build incl. S4 setup subfolders). Previous binaries in `~/yt-note-backup.1UXhb8Kt`.
-- Plugin: `~/.config/omarchy/plugins/youtube-captions/`. The dead vault scripts are gone (in the Trash and in the backups).
+- Installed from `MearsIT/yt-note` `c84c649`: `~/.local/bin/yt-note`, `yt-note-mcp` (new MCP, no folder arg). Backup of the previous binaries, old plugin, `shell.json` and `config.toml`: `~/yt-note-backup.YDBJhZes`.
+- Plugin: `~/.config/omarchy/plugins/io.github.mearsit.yt-note/` (installed with `omarchy plugin add`, a git clone; update with `omarchy plugin update`). It replaced `youtube-captions` in the same bar slot (`shell.json`). The old `youtube-captions` folder is disabled and still on disk; delete it when the owner says.
 - Backup of the old install: `~/yt-note-backup.TcOhVDWq` (old binaries and plugin).
 - Older backups: `~/.cache/youtube-captions-backup/`, `~/youtube-captions-backup.UuVYkpM1`, `~/.config/Claude/claude_desktop_config.json.bak.1795816098`.
 - Config: `~/.config/yt-note/config.toml` (METJM vault, notes `YouTube/Notes`, transcripts `YouTube/Transcripts`, agent claude). The old `~/.config/youtube-captions/vault.json` is unused. The vault-chooser panel (other thread) is gone from the live plugin; copy in `~/yt-note-backup.TcOhVDWq/plugin`.

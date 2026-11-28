@@ -25,3 +25,4 @@
 | S4 | Setup | Setup asks two subfolders (Obsidian default YouTube/Transcripts + YouTube/Notes), lists create/reuse, confirms, refuses symlinks. Owner: "finish up, go with your recommendations". | decided | 2026-11-28 |
 | REP-2 | Repo | New repo uses neutral defaults (folder mode ~/yt-note); no METJM fallback. Owner will migrate notes to the new folder structure. | decided | 2026-11-28 |
 | MCP-1 | MCP | save_note drops the folder argument and saves straight into the configured notes folder (clean repo only). | decided | 2026-11-28 |
+| INS-2 | Install | Install the clean yt-note build: binaries, plugin replaces youtube-captions. | decided | 2026-11-28 |
