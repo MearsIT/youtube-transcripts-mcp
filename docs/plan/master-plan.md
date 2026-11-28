@@ -15,3 +15,4 @@ Phase 2 (later, needs go): rewire the plugin. Phase 3: retire the MCP server.
 - 2026-11-27: panel INSTALLED. Backup ~/youtube-captions-backup.UuVYkpM1. Owner visual check pending.
 - 2026-11-27: yt-note-mcp merged (35 tests). Not installed; Desktop config unchanged.
 - 2026-11-27: yt-note-mcp INSTALLED; Desktop config youtube-transcripts entry now yt-note-mcp. Backup /home/jandal/.config/Claude/claude_desktop_config.json.bak.1795816098
+- 2026-11-28: pushed master (0f2deaf). HANDOFF.md written.
