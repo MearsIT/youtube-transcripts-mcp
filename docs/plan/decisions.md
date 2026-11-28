@@ -24,3 +24,4 @@
 | CLN-3 | Cleanup | Retire the Node server now (no test period). Remove Node files, drop the one-line `en-orig` edit (Rust already has it), `.mcp.json` runs yt-note-mcp. | decided | 2026-11-28 |
 | S4 | Setup | Setup asks two subfolders (Obsidian default YouTube/Transcripts + YouTube/Notes), lists create/reuse, confirms, refuses symlinks. Owner: "finish up, go with your recommendations". | decided | 2026-11-28 |
 | REP-2 | Repo | New repo uses neutral defaults (folder mode ~/yt-note); no METJM fallback. Owner will migrate notes to the new folder structure. | decided | 2026-11-28 |
+| MCP-1 | MCP | save_note drops the folder argument and saves straight into the configured notes folder (clean repo only). | decided | 2026-11-28 |

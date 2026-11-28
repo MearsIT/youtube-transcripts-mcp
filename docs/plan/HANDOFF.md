@@ -4,7 +4,7 @@ Last updated: 2026-11-28. Branch `master`, pushed (owner approved). Everything i
 
 ## Repos
 - OLD working repo: `MearsIT/youtube-transcripts-mcp` (this folder, `origin`). Full history, plan docs, drafts. Archive.
-- NEW clean repo: `MearsIT/yt-note` (private, branch `main`). Core only: plugin at the repo root (installable with `omarchy plugin add`), `rust/`, `tests/plugin-dry.sh`, README. Plugin id `io.github.mearsit.yt-note` (the installed local plugin is still `youtube-captions`). Published 2026-11-28 as `7ff051d` on top of the earlier `986446c`. Second commit `8aae9a6` made the defaults neutral (no METJM). The old repo and the installed copy still have the METJM fallback. A clean copy is built by hand; there is no sync. Port later changes by copying files (`plugin-draft/plugin/*` to the repo root, `rust/` to `rust/`, `plugin-draft/test-dry.sh` to `tests/plugin-dry.sh` with its path lines).
+- NEW clean repo: `MearsIT/yt-note` (private, branch `main`). Core only: plugin at the repo root (installable with `omarchy plugin add`), `rust/`, `tests/plugin-dry.sh`, README. Plugin id `io.github.mearsit.yt-note` (the installed local plugin is still `youtube-captions`). Published 2026-11-28 as `7ff051d` on top of the earlier `986446c`. Second commit `8aae9a6` made the defaults neutral (no METJM). Third commit `c84c649` simplified MCP `save_note`. The old repo and the installed copy still have the METJM fallback. A clean copy is built by hand; there is no sync. Port later changes by copying files (`plugin-draft/plugin/*` to the repo root, `rust/` to `rust/`, `plugin-draft/test-dry.sh` to `tests/plugin-dry.sh` with its path lines).
 
 ## Where we stopped
 - Setup stream (S1, S2, S3) is merged on local `master`. The new build is INSTALLED on the owner's machine.
@@ -55,7 +55,7 @@ Last updated: 2026-11-28. Branch `master`, pushed (owner approved). Everything i
 - `cargo fmt --check` reports an old diff in `rust/src/clean.rs`. Not from this work.
 
 ## Known gaps (recorded, not blocking)
-- MCP `save_note` is built around topic folders under `Reference/` and falls back to `<summaries>/YouTube`. With summaries = `YouTube/Notes` that means `YouTube/Notes/YouTube/`. The plugin path saves at an exact path and is fine. Decide whether MCP should save straight into the summaries folder (needs a redesign of the tool and its tests).
+- (fixed in `MearsIT/yt-note` `c84c649`) MCP `save_note` has no folder argument now. The installed `yt-note-mcp` still comes from the old repo and keeps the old behaviour until it is rebuilt from `yt-note`.
 - Worktree `t3/configurable-vault-setup` (`~/.t3/worktrees/youtube-transcripts-mcp/t3-2d2cf742-abb4761a8b06d6da`) holds the owner's UNCOMMITTED vault-chooser panel work (13 files). Patch copy: `~/yt-note-backup.TcOhVDWq/vault-chooser-uncommitted.patch`. Do not remove. Ask the owner whether to port it onto `config.toml` or drop it.
 - Dependabot: the one `zod` alert (Node server) should close now the Node files are gone. Check on GitHub after the push.
 - Unverified live: bar run with the new scripts, panel with `file://` and non-METJM links, Desktop with the new binary, interactive `yt-note setup`.
