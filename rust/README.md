@@ -14,11 +14,22 @@ The `yt-note` CLI and `yt-note-mcp` server share the same Rust code for fetching
 
 The binaries are `target/release/yt-note` and `target/release/yt-note-mcp`.
 
+## Setup
+
+Run `yt-note setup` to pick an Obsidian vault or a plain notes folder. Folder mode defaults to `~/yt-note` and creates `transcripts/` and `notes/`. Setup records your summary agent preference; `yt-note fetch` itself only saves transcripts.
+
+    yt-note setup --non-interactive --mode folder --notes-dir "$HOME/yt-note" --agent none
+    yt-note setup --show
+
+For Obsidian mode, pass `--vault NAME` as well as the vault path in `--notes-dir`. For `--agent custom`, pass `--agent-cmd COMMAND`. Non-interactive setup refuses to replace an existing config; interactive setup asks first.
+
+The config is `~/.config/yt-note/config.toml` (or `$XDG_CONFIG_HOME/yt-note/config.toml`). Both binaries use it. `YT_VAULT_ROOT`, `YT_VAULT`, and `YT_NOTES_DIR` override the root, transcript directory, and summary directory respectively. Summary saves must stay inside the root. Without setup or overrides, the METJM layout still applies.
+
 ## Usage
 
     yt-note fetch <url> [--out DIR] [--json]
 
-- `--out`: base directory. Default: `~/Documents/Obsidian/METJM/Transcripts/yt`.
+- `--out`: base directory. Default: the configured transcript directory, or `~/Documents/Obsidian/METJM/Transcripts/yt` without setup or overrides.
 - `--json`: print one JSON object to stdout. Logs always go to stderr.
 - Without `--json`: print a short summary.
 
@@ -60,9 +71,9 @@ Timeouts: 30 s for metadata, 60 s for the caption download.
 ## Claude Desktop (MCP)
 
 - `fetch_youtube_captions` (`url`): fetches captions and returns the title, required note filename, transcript path, stats, note format, and cleaned text.
-- `save_note` (`filename`, `content`, optional `folder`): saves a Markdown note up to 1 MiB without overwriting an existing file. Use an existing folder one or two levels below `Reference/`, or omit the folder to use `Reference/YouTube/`. A missing topic folder also falls back to `Reference/YouTube/`. Returns the saved path and Obsidian URI and updates `~/.cache/youtube-captions.last`.
+- `save_note` (`filename`, `content`, optional `folder`): saves a Markdown note up to 1 MiB without overwriting an existing file. Use an existing folder one or two levels below `Reference/`, or omit the folder to use `Reference/YouTube/`. A missing topic folder also falls back to `Reference/YouTube/`. With a custom summary directory, use that in place of `Reference/`. In folder mode the fallback is the summary directory itself. Returns the saved path and link (an Obsidian URI or a `file://` URI) and updates `~/.cache/youtube-captions.last`.
 
-The server uses `~/Documents/Obsidian/METJM` as its vault root. Set `YT_VAULT_ROOT` in the server environment to override it. Transcripts go in `Transcripts/yt` under that root. Ensure `yt-dlp` is on Claude Desktop's `PATH`.
+Ensure `yt-dlp` is on Claude Desktop's `PATH`.
 
 Example Claude Desktop configuration (assumes the binary is installed at the path shown):
 

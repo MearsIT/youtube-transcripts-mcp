@@ -1,4 +1,5 @@
 mod clean;
+pub mod config;
 mod names;
 mod output;
 mod url;
@@ -9,13 +10,10 @@ pub use output::{Code, Failure, Stats, Success};
 use chrono::{Local, Utc};
 use std::path::{Path, PathBuf};
 
-const DEFAULT_OUT: &str = "Documents/Obsidian/METJM/Transcripts/yt";
-
-pub fn default_out() -> PathBuf {
-    match std::env::var_os("HOME") {
-        Some(home) => PathBuf::from(home).join(DEFAULT_OUT),
-        None => PathBuf::from(DEFAULT_OUT),
-    }
+pub fn default_out() -> Result<PathBuf, Failure> {
+    Ok(config::resolved()
+        .map_err(|error| Failure::io(format!("{error:#}")))?
+        .transcripts)
 }
 
 pub fn fetch(url: &str, out: &Path) -> Result<Success, Failure> {
