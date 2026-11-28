@@ -14,3 +14,4 @@
 | SET-5 | Setup | Do S3 (README rewrite) next, before install or push. | decided | 2026-11-28 |
 | SET-6 | Setup | Install the new build on the owner machine. | decided | 2026-11-28 |
 | SET-7 | Setup | Fix `--show`, write handoff, owner tests. | decided | 2026-11-28 |
+| SET-8 | Setup | Test first. No reinstall (--show fix) and no push until the owner reports. | decided | 2026-11-28 |
