@@ -35,6 +35,7 @@ printf 'WEBVTT\n\n00:00:00.000 --> 00:00:02.000\nHello &amp; world\n' > "${2%/*}
     fn run(&self, input: &str) -> Vec<Value> {
         let mut child = Command::new(env!("CARGO_BIN_EXE_yt-note-mcp"))
             .env("HOME", self.home.path())
+            .env("XDG_CONFIG_HOME", self.home.path().join(".config"))
             .env("YT_VAULT_ROOT", &self.root)
             .env("PATH", self.home.path())
             .stdin(Stdio::piped())

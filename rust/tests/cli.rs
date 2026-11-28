@@ -44,6 +44,7 @@ fn run(path_env: &str, args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_yt-note"))
         .args(args)
         .env("PATH", path_env)
+        .env("XDG_CONFIG_HOME", "/nonexistent-yt-note-test")
         .output()
         .unwrap()
 }
