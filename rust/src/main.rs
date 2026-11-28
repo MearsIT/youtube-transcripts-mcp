@@ -28,8 +28,8 @@ enum Cmd {
 fn main() -> ExitCode {
     let cli = Cli::parse();
     let Cmd::Fetch { url, out, json } = cli.command;
-    let out = out.unwrap_or_else(default_out);
-    match fetch(&url, &out) {
+    let out = out.map_or_else(default_out, Ok);
+    match out.and_then(|out| fetch(&url, &out)) {
         Ok(ok) => {
             if json {
                 println!("{}", serde_json::to_string(&ok).expect("serialize"));

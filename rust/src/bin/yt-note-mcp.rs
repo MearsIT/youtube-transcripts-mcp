@@ -95,9 +95,19 @@ fn required_string<'a>(args: &'a Value, key: &str) -> Result<&'a str, &'static s
 }
 
 fn fetch_captions(url: &str) -> Result<String, String> {
-    let out = std::env::var_os("YT_VAULT_ROOT").map_or_else(yt_note::default_out, |root| {
-        std::path::PathBuf::from(root).join("Transcripts/yt")
-    });
+    let config = yt_note::config::resolved().map_err(|error| format!("{error:#}"))?;
+    let out = config.transcripts;
+    let instructions = include_str!("../note_instructions.md").replace(
+        "Reference/",
+        &format!(
+            "{}/",
+            config
+                .summaries
+                .strip_prefix(&config.root)
+                .unwrap_or(&config.summaries)
+                .display()
+        ),
+    );
     let fetched = yt_note::fetch(url, &out).map_err(|failure| failure.message)?;
     Ok(format!(
         "Video URL: {}\nTitle: {}\nRequired note filename: {}\nTranscript path: {}\nStats: {} lines, {} words, {} characters\n\n{}\n## Cleaned transcript\n\n{}",
@@ -108,7 +118,7 @@ fn fetch_captions(url: &str) -> Result<String, String> {
         fetched.stats.lines,
         fetched.stats.words,
         fetched.stats.characters,
-        include_str!("../note_instructions.md"),
+        instructions,
         fetched.text,
     ))
 }
