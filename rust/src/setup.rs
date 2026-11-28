@@ -29,12 +29,18 @@ impl Setup {
         let path = config::config_path();
         let home = config::home();
         if self.show {
-            write!(
-                output,
-                "{}",
-                fs::read_to_string(&path)
-                    .with_context(|| format!("Cannot read {}", path.display()))?
-            )?;
+            if path.exists() {
+                write!(
+                    output,
+                    "{}",
+                    fs::read_to_string(&path)
+                        .with_context(|| format!("Cannot read {}", path.display()))?
+                )?;
+            } else {
+                // No file: show the defaults the tools use.
+                writeln!(output, "# No config file. Built-in defaults:")?;
+                write!(output, "{}", toml::to_string_pretty(&config::Config::default())?)?;
+            }
             return Ok(());
         }
         let overwrite = match fs::symlink_metadata(&path) {

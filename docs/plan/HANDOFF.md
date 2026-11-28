@@ -1,68 +1,65 @@
-# Handoff: yt-note (replace the YouTube MCP server)
+# Handoff: yt-note (configurable setup)
 
-Last updated: 2026-11-28. Branch `master` at `0f2deaf`, in sync with origin.
+Last updated: 2026-11-28. Branch `master`, local only. NOT pushed since `0f2deaf`.
 
 ## Where we stopped
-- Rust CLI `yt-note`, MCP wrapper `yt-note-mcp`, new plugin panel: all merged, pushed and INSTALLED.
-- Open question (owner): does it work live? Three checks are still unverified (see Known gaps).
-- Fragile state: none. No uncommitted work of mine. No servers or agents running.
+- Setup stream (S1, S2, S3) is merged on local `master`. The new build is INSTALLED on the owner's machine.
+- The owner has not yet tested it live. Nothing in this handoff is verified live.
+- Fragile state: none. No agents or servers running.
 
 ## State by stream
 | Stream | State |
 |---|---|
-| CLI (`rust/`) | complete. 35 tests, clippy clean (last run before merge). One live run ok. |
-| Plugin rewire + panel | complete and installed. Bar test with the fixed script: unverified. |
-| MCP wrapper for Claude Desktop | installed. Desktop restart and test: unverified. |
-| Retire old Node MCP | not started. Needs owner go. |
+| CLI (`rust/`) | done. 43 tests, clippy clean. `yt-note setup` and `config.toml` added. |
+| Plugin scripts | done. Agent runner (claude, codex, custom, none) and folder mode. 4 dry tests pass. |
+| MCP wrapper | done. Reads the config. |
+| README | rewritten for the new install flow. |
+| Retire old Node MCP | not started. Needs owner go, after a few days of use. |
 
 ## What is built (pointers)
-- `docs/plan/cli-contract.md`: CLI contract and exit codes.
-- `docs/plan/decisions.md`: decision register. `master-plan.md`: step log.
-- `rust/src/lib.rs`, `ytdlp.rs`: fetch logic. `src/bin/yt-note-mcp.rs`: tools `fetch`, `save_note`. `src/bin/vault/mod.rs`: save rules.
-- `plugin-draft/plugin/`: panel, bar widget, scripts. `plugin-draft/test-dry.sh`: dry test.
-- `plugin-draft/plugin/scripts/process-youtube-url.sh`: flock, `yt-note fetch --json`, `claude -p`, `wait`, `find` note by exact filename, write `.last`.
+- `docs/plan/config-contract.md`: config file, resolution order, setup questions, agent rules.
+- `docs/plan/decisions.md`: register (CLI-1..4, AGT-1, SET-1..5). `master-plan.md`: step log.
+- `rust/src/config.rs`, `setup.rs`: config and setup. `rust/src/bin/vault/mod.rs`: save rules and links.
+- `plugin-draft/plugin/scripts/config.sh`: bash config reader. `process-youtube-url.sh`: agent runner.
+- Resolution order everywhere: env var (`YT_VAULT_ROOT`, `YT_VAULT`, `YT_NOTES_DIR`), then config, then old METJM defaults.
 
 ## Machine-local state
-- Installed: `~/.local/bin/yt-note`, `~/.local/bin/yt-note-mcp`.
-- Plugin: `~/.config/omarchy/plugins/youtube-captions/`.
-- Desktop config: `~/.config/Claude/claude_desktop_config.json` (only `youtube-transcripts` changed).
-- Last summary record: `~/.cache/youtube-captions.last`.
-- Backups: `~/.cache/youtube-captions-backup/`, `~/youtube-captions-backup.UuVYkpM1`, `~/.config/Claude/claude_desktop_config.json.bak.1795816098`.
-- `yt-dlp` is the pacman package (`/usr/bin/yt-dlp`). Omarchy has no separate copy. Update it first if fetch fails.
+- Installed: `~/.local/bin/yt-note`, `yt-note-mcp` (release build of the merge, WITHOUT the `--show` fix, see below).
+- Plugin: `~/.config/omarchy/plugins/youtube-captions/`. Two unused leftovers there: `scripts/vault-config.sh`, `scripts/vault-folders.py`. Not in the repo. Ask the owner before removing.
+- Backup of the old install: `~/yt-note-backup.TcOhVDWq` (old binaries and plugin).
+- Older backups: `~/.cache/youtube-captions-backup/`, `~/youtube-captions-backup.UuVYkpM1`, `~/.config/Claude/claude_desktop_config.json.bak.1795816098`.
+- No config file yet at `~/.config/yt-note/`. The old METJM and claude defaults apply.
 - No secrets in the repo.
 
 ## Next work, in order
-1. Owner: restart Claude Desktop, send a YouTube URL, confirm a note appears and the panel link updates.
-2. Owner: press the bar button, confirm stages end, Stop goes away, link appears.
-3. After a few days of use: retire the old Node server (needs owner go).
-4. Optional: rewrite `README.md` (still the old Windows/Node text). Look at the Dependabot alert.
+1. Owner tests: bar button on a video; Claude Desktop restart and a URL; optionally `yt-note setup`.
+2. Reinstall `yt-note` once to pick up the `--show` fix (needs owner go).
+3. Push `master` (needs owner go).
+4. Later: retire the old Node server. Look at the Dependabot alert.
 
 ## Standing rules
 - Push, install and live changes each need a new owner approval.
 - Leave the owner's uncommitted files alone: `youtube-downloader.ts`, `build/youtube-downloader.*`, `.kilo/`, `concurrnet-tasks.md`.
 
 ## Agents and settings
-- AGT-1: Hermes, `openai-codex:gpt-6.2-sol` (owner approved). Quota seen 2026-11-27: Codex 96%, Claude weekly 52%.
-- Worker gotcha: worktrees see committed files only.
-
-## Decisions already made
-CLI-1 to CLI-4 and AGT-1 in `decisions.md`. CLI-4 (plugin rewire) is done. Wrapper with `fetch` and `save_note` tools: owner chose it.
+- AGT-1: Hermes, `openai-codex:gpt-6.2-sol`. Both setup workers finished their 5 items.
+- Worker gotchas: worktrees see committed files only. A worker resolved `Cargo.lock` offline and downgraded packages. Check the lock diff on every Rust merge.
 
 ## Gotchas and failed paths
 - `cp` is aliased to `cp -i`. Use `command cp -f`.
-- The `inotifywait` watcher missed notes (likely rename saves). Replaced by find-after-exit (commit 99128c3).
-- Shell hot reload: `rescanPlugins` did not reload once. Touching the plugin files did.
-- `/usr/bin/obsidian` is the app, not a CLI.
-- Four stale worktrees and `t3/*` branches remain (merged). Remove only with owner go.
+- Do not use an `inotifywait` watcher for the note. Find by exact filename after the agent exits.
+- Shell hot reload: `rescanPlugins` once did not reload. Touching the plugin files did.
+- Four stale `t3/*` worktrees and branches remain (merged). Remove only with owner go.
+- `cargo fmt --check` reports an old diff in `rust/src/clean.rs`. Not from this work.
 
 ## Known gaps (recorded, not blocking)
-- Unverified: real `claude -p` run with the fixed script; panel look; Desktop with `yt-note-mcp`.
-- Unverified: `--tools Read,Write` may not block claude.ai connector tools.
-- Note-format rules are duplicated in `rust/src/note_instructions.md` and the plugin template. They may drift.
-- Vault name METJM is hardcoded.
-- Dependabot alert on the repo (not read).
+- Unverified live: bar run with the new scripts, panel with `file://` and non-METJM links, Desktop with the new binary, interactive `yt-note setup`.
+- Codex preset is unverified. Non-claude agents show coarse stages only.
+- The Rust CLI stores the agent choice but never launches an agent. The plugin does.
+- Note-format rules are in `rust/src/note_instructions.md` and the plugin prompt template. They may drift.
+- Claude `--tools Read,Write` may not block claude.ai connector tools.
 
 ## First three things for the next orchestrator
-1. Ask the owner what the Desktop and bar tests showed.
-2. Fix what failed. Do not retry the watcher approach.
-3. Offer the README rewrite and Node retirement.
+1. Ask the owner what the bar and Desktop tests showed. Fix what failed.
+2. Offer the reinstall (for the `--show` fix) and the push.
+3. Offer cleanup: stale worktrees, the two leftover plugin scripts, then Node retirement.

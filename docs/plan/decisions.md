@@ -12,3 +12,5 @@
 | SET-3 | Setup | Setup runs as terminal command `yt-note setup`. Plugin and MCP only read the config. | decided | 2026-11-28 |
 | SET-4 | Setup | Start S1 (config core) and S2 (agent plug) as two Hermes workers. | decided | 2026-11-28 |
 | SET-5 | Setup | Do S3 (README rewrite) next, before install or push. | decided | 2026-11-28 |
+| SET-6 | Setup | Install the new build on the owner machine. | decided | 2026-11-28 |
+| SET-7 | Setup | Fix `--show`, write handoff, owner tests. | decided | 2026-11-28 |

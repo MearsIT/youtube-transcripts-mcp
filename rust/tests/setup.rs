@@ -206,3 +206,11 @@ fn folder_save_writes_file_uri_and_blocks_symlink_escape() {
     assert!(uri.starts_with("file:///"));
     assert!(uri.ends_with("/My%20Notes/notes/2026-11-27_1530-video.md"));
 }
+
+#[test]
+fn show_without_config_prints_defaults() {
+    let home = TestHome::new();
+    let out = ok(home.setup(&["--show"], ""));
+    assert!(out.contains("Built-in defaults"));
+    assert!(out.contains("mode = \"obsidian\""));
+}
