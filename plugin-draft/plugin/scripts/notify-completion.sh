@@ -1,20 +1,26 @@
 #!/usr/bin/env bash
-# Success notification with an "Open in Obsidian" action (KTD5).
+# Success notification with an Open action (KTD5).
 # notify-send -A implies --wait, so the caller must run this detached.
 set -u
 
-NOTE_REL="${1:?usage: notify-completion.sh <vault-relative-note-path> <title>}"
-TITLE="${2:?usage: notify-completion.sh <vault-relative-note-path> <title>}"
+uri="${1:?usage: notify-completion.sh <uri> <title>}"
+TITLE="${2:?usage: notify-completion.sh <uri> <title>}"
 
-uri="obsidian://open?vault=METJM&file=$(jq -rn --arg f "$NOTE_REL" '$f|@uri')"
+if [[ $uri == file://* ]]; then
+  label="Open note"
+  location="your notes folder"
+else
+  label="Open in Obsidian"
+  location="your vault"
+fi
 
 # Notification bodies can render markup.
 TITLE=$(printf '%s' "$TITLE" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g')
 
 action=$(notify-send -u normal -i video \
-  -A "open=Open in Obsidian" \
+  -A "open=$label" \
   "📹 YouTube summary ready" \
-  "Hey, I've done it — \"$TITLE\" is saved to your vault.")
+  "Hey, I've done it — \"$TITLE\" is saved to $location.")
 
 [ "${action:-}" = "open" ] && exec xdg-open "$uri"
 exit 0

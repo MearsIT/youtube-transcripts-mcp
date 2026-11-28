@@ -3,11 +3,16 @@
 set -u
 
 URL="${1:?usage: process-youtube-url.sh <youtube-url>}"
-VAULT_ROOT="${YT_VAULT_ROOT:-$HOME/Documents/Obsidian/METJM}"
-TRANSCRIPT_DIR="${YT_VAULT:-$VAULT_ROOT/Transcripts/yt}"
-NOTES_DIR="${YT_NOTES_DIR:-$VAULT_ROOT/Reference}"
 TIMEOUT="${YT_TIMEOUT:-600}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=plugin-draft/plugin/scripts/config.sh
+source "$SCRIPT_DIR/config.sh"
+
+# Agent presets. The Codex preset is unverified.
+claude_preset=(claude -p --output-format stream-json --verbose
+  --tools Read,Write --allowedTools Read,Write
+  --add-dir "$NOTES_DIR" --add-dir "$VAULT_ROOT")
+codex_preset=(codex exec --sandbox workspace-write --skip-git-repo-check --cd "$VAULT_ROOT" -)
 # Stage file the bar widget renders. Kept outside the plugin directory: the
 # shell watches that tree and would reload the plugin on every update.
 STATUS="${YT_STATUS:-$HOME/.cache/youtube-captions.status}"
@@ -33,7 +38,7 @@ if [ "$DEBUG" = "1" ]; then
 fi
 
 [ -d "$TRANSCRIPT_DIR" ] || { "$SCRIPT_DIR/notify-failure.sh" vault "Transcript directory not found: $TRANSCRIPT_DIR"; exit 4; }
-[ -d "$NOTES_DIR" ] || { "$SCRIPT_DIR/notify-failure.sh" vault "Notes directory not found: $NOTES_DIR"; exit 4; }
+[[ $YT_AGENT_NAME == none || -d $NOTES_DIR ]] || { "$SCRIPT_DIR/notify-failure.sh" vault "Notes directory not found: $NOTES_DIR"; exit 4; }
 
 # Serialize invocations (KTD1): acquired after the preflight checks above so
 # a bad-config failure still fails fast without waiting in line, and before
@@ -45,7 +50,7 @@ exec 200>"$LOCK" || { "$SCRIPT_DIR/notify-failure.sh" vault "Could not open lock
 flock 200 || { "$SCRIPT_DIR/notify-failure.sh" vault "Could not acquire lock: $LOCK"; exit 4; }
 debug "Lock acquired"
 
-stage "🔗" "Found video" 1
+if [[ $YT_AGENT_NAME == claude ]]; then stage "🔗" "Found video" 1; fi
 
 tmp=
 last_tmp=
@@ -53,7 +58,7 @@ trap 'rm -f -- "${tmp:-$STATUS.$$}" "$STATUS" "$STATUS.$$"; if [[ -n "$last_tmp"
 
 stage "⬇️" "Fetching captions" 2
 fetch_args=(fetch "$URL" --json)
-if [[ "$TRANSCRIPT_DIR" != "$HOME/Documents/Obsidian/METJM/Transcripts/yt" ]]; then
+if [[ "$TRANSCRIPT_DIR" != "$DEFAULT_TRANSCRIPT_DIR" || -r "${XDG_CONFIG_HOME:-$HOME/.config}/yt-note/config.toml" ]]; then
   fetch_args+=(--out "$TRANSCRIPT_DIR")
 fi
 fetch_rc=0
@@ -78,7 +83,10 @@ fi
 TITLE=$(jq -r '.title' <<< "$fetch_json")
 NOTE_FILENAME=$(jq -r '.noteFilename' <<< "$fetch_json")
 TRANSCRIPT_PATH=$(jq -r '.transcriptPath' <<< "$fetch_json")
-stage "✅" "Captions ready" 3
+case "$YT_AGENT_NAME" in
+  claude) stage "✅" "Captions ready" 3 ;;
+  none) stage "✅" "Done" 8; exit 0 ;;
+esac
 
 # Marker file: the note we wait for must be newer than this.
 tmp=$(mktemp) || { "$SCRIPT_DIR/notify-failure.sh" io "Could not create the marker file."; exit 1; }
@@ -88,37 +96,52 @@ prompt=${prompt//\{\{URL\}\}/"$URL"}
 prompt=${prompt//\{\{NOTE_FILENAME\}\}/"$NOTE_FILENAME"}
 prompt=${prompt//\{\{TRANSCRIPT_PATH\}\}/"$TRANSCRIPT_PATH"}
 prompt=${prompt//\{\{TITLE\}\}/"$TITLE"}
+prompt=${prompt//\{\{NOTES_DIR\}\}/"$NOTES_DIR"}
+prompt=${prompt//\{\{VAULT_ROOT\}\}/"$VAULT_ROOT"}
+prompt=${prompt//\{\{MODE\}\}/"$YT_MODE"}
 
-stage "🤖" "Starting Claude" 4
-claude_args=(-p --output-format stream-json --verbose
-  --tools Read,Write --allowedTools Read,Write
-  --add-dir "$NOTES_DIR" --add-dir "$VAULT_ROOT")
-debug "Launching Claude"
+case "$YT_AGENT_NAME" in
+  claude)
+    stage "🤖" "Starting Claude" 4
+    debug "Launching Claude"
+    # Close the lock fd in every fork of the pipeline.
+    if [ "$DEBUG" = "1" ]; then
+      # Debug mode: capture full Claude output including tool responses
+      { printf '%s' "$prompt" | timeout "$TIMEOUT" "${claude_preset[@]}" \
+        2> >(tee -a "$DEBUG_LOG" >&2) \
+        | tee -a "$DEBUG_LOG" \
+        | "$SCRIPT_DIR/stream-to-stage.sh" "$STATUS" "$URL"; } 200>&- &
+    else
+      # Normal mode: suppress stderr
+      { printf '%s' "$prompt" | timeout "$TIMEOUT" "${claude_preset[@]}" \
+        2>/dev/null | "$SCRIPT_DIR/stream-to-stage.sh" "$STATUS" "$URL"; } 200>&- &
+    fi
+    wait "$!"
+    ;;
+  codex|custom)
+    if [[ $YT_AGENT_NAME == custom && -z $YT_AGENT_CMD ]]; then
+      "$SCRIPT_DIR/notify-failure.sh" io "The custom agent command is empty."
+      exit 1
+    fi
+    stage "🧠" "Summarising" 6
+    if [[ $YT_AGENT_NAME == codex ]]; then
+      agent_cmd=("${codex_preset[@]}")
+    else
+      agent_cmd=(bash -c "$YT_AGENT_CMD")
+    fi
+    timeout "$TIMEOUT" "${agent_cmd[@]}" <<< "$prompt" 200>&- > /dev/null ||
+      debug "$YT_AGENT_NAME exited with status $?"
+    ;;
+  *)
+    "$SCRIPT_DIR/notify-failure.sh" io "Unknown summary agent: $YT_AGENT_NAME"
+    exit 1
+    ;;
+esac
 
-# Brace-grouped with 200>&- (KTD2): closes fd 200 in the subshell every pipe
-# stage forks from, so claude/tee/stream-to-stage.sh all lose the inherited
-# fd together — an orphaned or slow-exiting claude process can no longer
-# keep holding the lock after this script has otherwise finished a run.
-if [ "$DEBUG" = "1" ]; then
-  # Debug mode: capture full Claude output including tool responses
-  { printf '%s' "$prompt" | timeout "$TIMEOUT" claude "${claude_args[@]}" \
-    2> >(tee -a "$DEBUG_LOG" >&2) \
-    | tee -a "$DEBUG_LOG" \
-    | "$SCRIPT_DIR/stream-to-stage.sh" "$STATUS" "$URL"; } 200>&- &
-else
-  # Normal mode: suppress stderr
-  { printf '%s' "$prompt" | timeout "$TIMEOUT" claude "${claude_args[@]}" \
-    2>/dev/null | "$SCRIPT_DIR/stream-to-stage.sh" "$STATUS" "$URL"; } 200>&- &
-fi
-claude_pipe=$!
-
-# Wait for Claude to finish (timeout kills it after $TIMEOUT s), then look for
-# the note by its exact required filename. No file watcher: it missed notes
-# that Claude saves by rename, and it could match an unrelated save.
-wait "$claude_pipe"
+# Match only the required filename written after this run started.
 note=$(find "$NOTES_DIR" -type f -name "$NOTE_FILENAME" -newer "$tmp" -print -quit 2>/dev/null)
 if [ -z "$note" ]; then
-  debug "No note named $NOTE_FILENAME appeared (timeout $TIMEOUT s or Claude failed)"
+  debug "No note named $NOTE_FILENAME appeared (timeout $TIMEOUT s or agent failed)"
   "$SCRIPT_DIR/notify-failure.sh" timeout "$URL"
   exit 1
 fi
@@ -130,28 +153,36 @@ debug "Note created: $note"
 title=$(sed -n 's/^title:[[:space:]]*//p' "$note" | head -1 | sed 's/^"//; s/"$//')
 [ -n "$title" ] || title="$(basename "$note")"
 
-# notify-completion.sh builds an Obsidian URI, which wants a vault-relative
-# path. Fall back to the absolute path if it's outside VAULT_ROOT (note still
-# opens correctly for anything under the vault; only the fallback case fails).
-note_rel="${note#"$VAULT_ROOT"/}"
+encode_uri() { jq -rn --arg value "$1" '$value | @uri'; }
+case "$YT_MODE" in
+  folder)
+    note_path=$(cd -- "$(dirname -- "$note")" && printf '%s/%s' "${PWD%/}" "${note##*/}") || exit 1
+    encoded=$(jq -rn --arg path "$note_path" '$path | split("/") | map(@uri) | join("/")') || exit 1
+    uri="file://$encoded"
+    ;;
+  *)
+    note_path=${note#"${VAULT_ROOT%/}"/}
+    vault_encoded=$(encode_uri "$YT_VAULT_NAME") || exit 1
+    file_encoded=$(encode_uri "$note_path") || exit 1
+    uri="obsidian://open?vault=$vault_encoded&file=$file_encoded"
+    ;;
+esac
 
 save_last() {
-  local last="$HOME/.cache/youtube-captions.last" encoded timestamp path_field
-  [[ "$note_rel" != /* ]] || return 1
-  encoded=$(jq -rn --arg f "$note_rel" '$f|@uri') || return 1
+  local last="$HOME/.cache/youtube-captions.last" timestamp path_field
+  [[ $YT_MODE == folder || $note_path != /* ]] || return 1
   timestamp=$(date -u '+%Y-%m-%dT%H:%M:%SZ') || return 1
   mkdir -p -- "${last%/*}" || return 1
   last_tmp=$(mktemp "$last.XXXXXXXX") || return 1
-  path_field=${note_rel//[$'\t\r\n']/ }
+  path_field=${note_path//[$'\t\r\n']/ }
   printf '%s\t%s\t%s\t%s\n' "${title//[$'\t\r\n']/ }" "$path_field" \
-    "obsidian://open?vault=METJM&file=$encoded" "$timestamp" > "$last_tmp" &&
+    "$uri" "$timestamp" > "$last_tmp" &&
     mv -f -- "$last_tmp" "$last"
 }
 save_last || printf 'Could not save the last summary link.\n' >&2
 
-# Drain the final stage before removing the status file.
-wait "$claude_pipe"
-{ "$SCRIPT_DIR/notify-completion.sh" "$note_rel" "$title"; } 200>&- &
+if [[ $YT_AGENT_NAME != claude ]]; then stage "✅" "Done" 8; fi
+{ "$SCRIPT_DIR/notify-completion.sh" "$uri" "$title"; } 200>&- &
 disown
 
 printf '%s\n' "$note"
