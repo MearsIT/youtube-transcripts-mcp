@@ -7,6 +7,12 @@ TIMEOUT="${YT_TIMEOUT:-600}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=plugin-draft/plugin/scripts/config.sh
 source "$SCRIPT_DIR/config.sh"
+
+# Agent presets. The Codex preset is unverified.
+claude_preset=(claude -p --output-format stream-json --verbose
+  --tools Read,Write --allowedTools Read,Write
+  --add-dir "$NOTES_DIR" --add-dir "$VAULT_ROOT")
+codex_preset=(codex exec --sandbox workspace-write --skip-git-repo-check --cd "$VAULT_ROOT" -)
 # Stage file the bar widget renders. Kept outside the plugin directory: the
 # shell watches that tree and would reload the plugin on every update.
 STATUS="${YT_STATUS:-$HOME/.cache/youtube-captions.status}"
@@ -32,7 +38,7 @@ if [ "$DEBUG" = "1" ]; then
 fi
 
 [ -d "$TRANSCRIPT_DIR" ] || { "$SCRIPT_DIR/notify-failure.sh" vault "Transcript directory not found: $TRANSCRIPT_DIR"; exit 4; }
-[ -d "$NOTES_DIR" ] || { "$SCRIPT_DIR/notify-failure.sh" vault "Notes directory not found: $NOTES_DIR"; exit 4; }
+[[ $YT_AGENT_NAME == none || -d $NOTES_DIR ]] || { "$SCRIPT_DIR/notify-failure.sh" vault "Notes directory not found: $NOTES_DIR"; exit 4; }
 
 # Serialize invocations (KTD1): acquired after the preflight checks above so
 # a bad-config failure still fails fast without waiting in line, and before
@@ -44,7 +50,7 @@ exec 200>"$LOCK" || { "$SCRIPT_DIR/notify-failure.sh" vault "Could not open lock
 flock 200 || { "$SCRIPT_DIR/notify-failure.sh" vault "Could not acquire lock: $LOCK"; exit 4; }
 debug "Lock acquired"
 
-stage "🔗" "Found video" 1
+if [[ $YT_AGENT_NAME == claude ]]; then stage "🔗" "Found video" 1; fi
 
 tmp=
 last_tmp=
@@ -77,7 +83,10 @@ fi
 TITLE=$(jq -r '.title' <<< "$fetch_json")
 NOTE_FILENAME=$(jq -r '.noteFilename' <<< "$fetch_json")
 TRANSCRIPT_PATH=$(jq -r '.transcriptPath' <<< "$fetch_json")
-stage "✅" "Captions ready" 3
+case "$YT_AGENT_NAME" in
+  claude) stage "✅" "Captions ready" 3 ;;
+  none) stage "✅" "Done" 8; exit 0 ;;
+esac
 
 # Marker file: the note we wait for must be newer than this.
 tmp=$(mktemp) || { "$SCRIPT_DIR/notify-failure.sh" io "Could not create the marker file."; exit 1; }
@@ -87,37 +96,52 @@ prompt=${prompt//\{\{URL\}\}/"$URL"}
 prompt=${prompt//\{\{NOTE_FILENAME\}\}/"$NOTE_FILENAME"}
 prompt=${prompt//\{\{TRANSCRIPT_PATH\}\}/"$TRANSCRIPT_PATH"}
 prompt=${prompt//\{\{TITLE\}\}/"$TITLE"}
+prompt=${prompt//\{\{NOTES_DIR\}\}/"$NOTES_DIR"}
+prompt=${prompt//\{\{VAULT_ROOT\}\}/"$VAULT_ROOT"}
+prompt=${prompt//\{\{MODE\}\}/"$YT_MODE"}
 
-stage "🤖" "Starting Claude" 4
-claude_args=(-p --output-format stream-json --verbose
-  --tools Read,Write --allowedTools Read,Write
-  --add-dir "$NOTES_DIR" --add-dir "$VAULT_ROOT")
-debug "Launching Claude"
+case "$YT_AGENT_NAME" in
+  claude)
+    stage "🤖" "Starting Claude" 4
+    debug "Launching Claude"
+    # Close the lock fd in every fork of the pipeline.
+    if [ "$DEBUG" = "1" ]; then
+      # Debug mode: capture full Claude output including tool responses
+      { printf '%s' "$prompt" | timeout "$TIMEOUT" "${claude_preset[@]}" \
+        2> >(tee -a "$DEBUG_LOG" >&2) \
+        | tee -a "$DEBUG_LOG" \
+        | "$SCRIPT_DIR/stream-to-stage.sh" "$STATUS" "$URL"; } 200>&- &
+    else
+      # Normal mode: suppress stderr
+      { printf '%s' "$prompt" | timeout "$TIMEOUT" "${claude_preset[@]}" \
+        2>/dev/null | "$SCRIPT_DIR/stream-to-stage.sh" "$STATUS" "$URL"; } 200>&- &
+    fi
+    wait "$!"
+    ;;
+  codex|custom)
+    if [[ $YT_AGENT_NAME == custom && -z $YT_AGENT_CMD ]]; then
+      "$SCRIPT_DIR/notify-failure.sh" io "The custom agent command is empty."
+      exit 1
+    fi
+    stage "🧠" "Summarising" 6
+    if [[ $YT_AGENT_NAME == codex ]]; then
+      agent_cmd=("${codex_preset[@]}")
+    else
+      agent_cmd=(bash -c "$YT_AGENT_CMD")
+    fi
+    timeout "$TIMEOUT" "${agent_cmd[@]}" <<< "$prompt" 200>&- > /dev/null ||
+      debug "$YT_AGENT_NAME exited with status $?"
+    ;;
+  *)
+    "$SCRIPT_DIR/notify-failure.sh" io "Unknown summary agent: $YT_AGENT_NAME"
+    exit 1
+    ;;
+esac
 
-# Brace-grouped with 200>&- (KTD2): closes fd 200 in the subshell every pipe
-# stage forks from, so claude/tee/stream-to-stage.sh all lose the inherited
-# fd together — an orphaned or slow-exiting claude process can no longer
-# keep holding the lock after this script has otherwise finished a run.
-if [ "$DEBUG" = "1" ]; then
-  # Debug mode: capture full Claude output including tool responses
-  { printf '%s' "$prompt" | timeout "$TIMEOUT" claude "${claude_args[@]}" \
-    2> >(tee -a "$DEBUG_LOG" >&2) \
-    | tee -a "$DEBUG_LOG" \
-    | "$SCRIPT_DIR/stream-to-stage.sh" "$STATUS" "$URL"; } 200>&- &
-else
-  # Normal mode: suppress stderr
-  { printf '%s' "$prompt" | timeout "$TIMEOUT" claude "${claude_args[@]}" \
-    2>/dev/null | "$SCRIPT_DIR/stream-to-stage.sh" "$STATUS" "$URL"; } 200>&- &
-fi
-claude_pipe=$!
-
-# Wait for Claude to finish (timeout kills it after $TIMEOUT s), then look for
-# the note by its exact required filename. No file watcher: it missed notes
-# that Claude saves by rename, and it could match an unrelated save.
-wait "$claude_pipe"
+# Match only the required filename written after this run started.
 note=$(find "$NOTES_DIR" -type f -name "$NOTE_FILENAME" -newer "$tmp" -print -quit 2>/dev/null)
 if [ -z "$note" ]; then
-  debug "No note named $NOTE_FILENAME appeared (timeout $TIMEOUT s or Claude failed)"
+  debug "No note named $NOTE_FILENAME appeared (timeout $TIMEOUT s or agent failed)"
   "$SCRIPT_DIR/notify-failure.sh" timeout "$URL"
   exit 1
 fi
@@ -148,8 +172,7 @@ save_last() {
 }
 save_last || printf 'Could not save the last summary link.\n' >&2
 
-# Drain the final stage before removing the status file.
-wait "$claude_pipe"
+if [[ $YT_AGENT_NAME != claude ]]; then stage "✅" "Done" 8; fi
 { "$SCRIPT_DIR/notify-completion.sh" "$note_rel" "$title"; } 200>&- &
 disown
 
