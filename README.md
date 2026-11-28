@@ -1,177 +1,103 @@
-# YouTube Transcripts MCP Server
+# yt-note
 
-A self-contained MCP server for downloading, cleaning, and summarizing YouTube video captions.
+Turn a YouTube video into a transcript and a summary note.
 
-## Features
+`yt-note` is a Rust command-line tool. It downloads the captions with `yt-dlp`, cleans them and saves them as text. A summary agent of your choice can then write a note. You choose where the notes go: an Obsidian vault or a plain folder.
 
-- 🎥 Download YouTube captions using yt-dlp
-- 🧹 Clean VTT format (remove timestamps, HTML tags, duplicates)
-- 📝 Generate summaries with reading time and key topics
-- 🚀 Simple command-line interface
-- 📦 Self-contained (no external MCP server dependencies)
-
-## Prerequisites
-
-### Required Tools
-
-| Tool | Purpose | Installation |
-|------|---------|--------------|
-| **Node.js** | Runtime environment | Download from [nodejs.org](https://nodejs.org/) (v18 or higher) |
-| **yt-dlp** | Download YouTube captions | `pip install yt-dlp` |
-
-### Installing yt-dlp
-
-```bash
-# Using pip
-pip install yt-dlp
-
-# Using pip3
-pip3 install yt-dlp
-
-# On macOS with Homebrew
-brew install yt-dlp
-
-# On Linux
-pip install yt-dlp
+```
+YouTube URL
+    |
+    v
+yt-note fetch  --> transcript (.txt) in your notes folder
+    |
+    v
+summary agent  --> note (.md)   (claude | codex | custom | none)
 ```
 
-## Installation
+## Parts
 
-1. Install dependencies:
-   ```bash
-   npm install
-   ```
+| Part | What it does | Required |
+|------|--------------|----------|
+| `yt-note` | CLI: `fetch` and `setup` | yes |
+| `yt-note-mcp` | MCP server for Claude Desktop (`fetch_youtube_captions`, `save_note`) | no |
+| `plugin-draft/plugin/` | Omarchy panel and bar button that run the whole flow | no |
 
-2. Build the project:
-   ```bash
-   npm run build
-   ```
+## Requirements
 
-## Configuration
+- `yt-dlp` on `PATH`. Update it first if a fetch fails.
+- Rust (stable) to build.
+- A summary agent CLI, only if you want summaries (`claude` is the tested one).
 
-### Claude Desktop Setup
+## Install
 
-Add this to your Claude Desktop config:
+    cd rust
+    cargo build --release
+    install -m 755 target/release/yt-note target/release/yt-note-mcp ~/.local/bin/
 
-**Windows:** `%APPDATA%\Claude\claude_desktop_config.json`
+Make sure `~/.local/bin` is on your `PATH`.
+
+## Setup
+
+    yt-note setup
+
+Setup asks three things.
+
+1. **Use Obsidian?** Yes: pick your vault. No, or Obsidian is not installed: pick a notes folder. The default is `~/yt-note`.
+2. **Summary agent:** `claude`, `codex`, a custom command, or `none` (save the transcript only).
+3. **Confirm.** Setup never replaces an existing config without asking.
+
+The config is `~/.config/yt-note/config.toml`.
+
+    mode               = "folder"          # or "obsidian"
+    notes_dir          = "/home/you/yt-note"
+    transcripts_subdir = "transcripts"
+    summaries_subdir   = "notes"
+
+    [agent]
+    name = "none"                           # claude | codex | custom | none
+    cmd  = ""                               # custom only: reads the prompt on stdin
+
+Check it with `yt-note setup --show`. For a script, use `--non-interactive` with `--mode`, `--notes-dir`, `--vault`, `--agent` and `--agent-cmd`.
+
+Without a config file, the tool keeps its old defaults (Obsidian vault `METJM`, agent `claude`). The environment variables `YT_VAULT_ROOT`, `YT_VAULT` and `YT_NOTES_DIR` override the config.
+
+## Use
+
+    yt-note fetch "https://www.youtube.com/watch?v=..." [--json]
+
+The transcript goes to the transcripts folder. See [rust/README.md](rust/README.md) for the JSON output and the exit codes.
+
+## Claude Desktop (optional)
+
+Add the MCP server to the Claude Desktop config. Use the full path to the binary.
 
 ```json
-{
-  "mcpServers": {
-    "youtube-transcripts": {
-      "command": "node",
-      "args": ["H:\\MCP\\yt-transcripts\\build\\mcp-server.js"]
-    }
-  }
-}
+{"mcpServers":{"youtube-transcripts":{"command":"/home/you/.local/bin/yt-note-mcp"}}}
 ```
 
-### Restart Claude Desktop
+Restart Claude Desktop. Claude then fetches the captions and writes the note itself, so no summary agent is needed. `yt-dlp` must be on Claude Desktop's `PATH`.
 
-Close and reopen Claude Desktop for the changes to take effect.
+## Omarchy plugin (optional)
 
-## Available Tools
+The plugin adds a panel and a bar button. It runs `yt-note fetch`, then your summary agent. Install steps and options are in [plugin-draft/plugin/README.md](plugin-draft/plugin/README.md). Only the `claude` agent shows fine-grained progress stages. Other agents show three coarse stages.
 
-| Tool Name | Description |
-|-----------|-------------|
-| `process-youtube-captions` | Download, clean, save, and summarize YouTube video captions |
-| `clean-vtt-file` | Clean an existing VTT file to extract readable text |
-| `save-formatted-transcript` | Save a formatted transcript to the filesystem |
-| `create-youtube-summary-note` | Download captions and bundle with Obsidian note formatting instructions |
-| `health-check` | Check if the MCP server and dependencies are working properly |
+## Test
 
-## Usage Examples
+    cd rust
+    cargo test
+    cargo clippy --all-targets -- -D warnings
+    bash ../plugin-draft/test-dry.sh
 
-### Example 1: Process a YouTube Video
+Tests use a fake `yt-dlp` and make no network calls.
 
-Ask Claude:
-> "Process this YouTube video: https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+## Status
 
-Claude will:
-1. Download captions using yt-dlp
-2. Clean VTT formatting
-3. Save cleaned text to filesystem
-4. Generate summary with reading time
-5. Return the transcript with statistics
+- The `codex` agent preset is unverified.
+- The old Node MCP server (`index.ts`, `build/`) is still in the repository. It is replaced by `yt-note-mcp` and will be removed later.
 
-### Example 2: Clean Existing VTT File
+## Plans
 
-Ask Claude:
-> "Clean this VTT file: H:\\MCP\\captions-dl\\video.vtt"
-
-### Example 3: Health Check
-
-Ask Claude:
-> "Run a health check on the YouTube transcripts server"
-
-## Output Location
-
-By default, all files are saved to:
-```
-H:\MCP\captions-dl\
-```
-
-You can specify a custom output directory when using the tools.
-
-## File Structure
-
-```
-H:\MCP\yt-transcripts\
-├── README.md                   # This file
-├── package.json                # Dependencies and scripts
-├── tsconfig.json               # TypeScript configuration
-├── mcp-server.ts              # Main MCP server
-├── youtube-tools.ts           # Tool implementations
-├── caption-cleaner.ts         # VTT cleaning utilities
-├── file-manager.ts            # File operations
-├── youtube-downloader.ts      # yt-dlp integration
-└── build/                     # Compiled output
-    ├── mcp-server.js
-    ├── youtube-tools.js
-    ├── caption-cleaner.js
-    ├── file-manager.js
-    └── youtube-downloader.js
-```
-
-## NPM Scripts
-
-```bash
-npm run build          # Compile TypeScript to JavaScript
-npm run dev            # Watch mode - rebuild on file changes
-npm run clean          # Remove build/ folder
-```
-
-## Troubleshooting
-
-### "Tool not found" error
-
-1. Check the path in `claude_desktop_config.json`
-2. Ensure `build/mcp-server.js` exists (run `npm run build`)
-3. Restart Claude Desktop
-
-### "Server connection failed"
-
-1. Ensure yt-dlp is installed: `yt-dlp --version`
-2. Check Node.js version: `node --version` (must be v18 or higher)
-3. Verify the server path in Claude Desktop config
-
-### "No captions available"
-
-1. Try a different video with captions
-2. Check if the video is private or restricted
-3. Verify network connection
-
-## Benefits
-
-- **Self-contained** - No external MCP server dependencies
-- **Simple** - Direct implementation, no bridge layer
-- **Fast** - No proxy overhead or progressive discovery
-- **Easy to maintain** - Single codebase, clear structure
-- **Works with Claude Desktop** - Pure MCP server
-
-## Language Support
-
-Currently configured for English captions only. The server automatically searches for English captions (`en.*`) when downloading videos.
+Design notes and decisions: [docs/plan/](docs/plan/).
 
 ## License
 

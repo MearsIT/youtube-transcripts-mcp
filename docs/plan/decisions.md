@@ -11,3 +11,4 @@
 | SET-2 | Setup | Setup first asks "Use Obsidian?". Yes (and Obsidian found): keep the existing vault process. No, or Obsidian not installed: plain folder, default ~/yt-note/, user may change it. | decided | 2026-11-28 |
 | SET-3 | Setup | Setup runs as terminal command `yt-note setup`. Plugin and MCP only read the config. | decided | 2026-11-28 |
 | SET-4 | Setup | Start S1 (config core) and S2 (agent plug) as two Hermes workers. | decided | 2026-11-28 |
+| SET-5 | Setup | Do S3 (README rewrite) next, before install or push. | decided | 2026-11-28 |
