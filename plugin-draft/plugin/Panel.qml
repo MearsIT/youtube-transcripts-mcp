@@ -50,7 +50,8 @@ Panel {
       const fields = text().replace(/\n$/, "").split("\t")
       const valid = fields.length === 4 && fields[0] !== "" && fields[1] !== ""
         && fields[2].length <= 16384
-        && /^obsidian:\/\/open\?vault=METJM&file=(?:[A-Za-z0-9._~-]|%[0-9A-Fa-f]{2})+$/.test(fields[2])
+        && (/^obsidian:\/\/open\?vault=(?:[A-Za-z0-9._~-]|%[0-9A-Fa-f]{2})+&file=(?:[A-Za-z0-9._~-]|%[0-9A-Fa-f]{2})+$/.test(fields[2])
+          || /^file:\/\/\/(?:[A-Za-z0-9._~-]|%[0-9A-Fa-f]{2}|\/)+$/.test(fields[2]))
         && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(fields[3])
       root.lastTitle = valid ? fields[0].slice(0, 512) : ""
       root.lastUri = valid ? fields[2] : ""
