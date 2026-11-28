@@ -97,6 +97,7 @@ prompt=${prompt//\{\{NOTE_FILENAME\}\}/"$NOTE_FILENAME"}
 prompt=${prompt//\{\{TRANSCRIPT_PATH\}\}/"$TRANSCRIPT_PATH"}
 prompt=${prompt//\{\{TITLE\}\}/"$TITLE"}
 prompt=${prompt//\{\{NOTES_DIR\}\}/"$NOTES_DIR"}
+prompt=${prompt//\{\{NOTE_PATH\}\}/"$NOTES_DIR/$NOTE_FILENAME"}
 prompt=${prompt//\{\{VAULT_ROOT\}\}/"$VAULT_ROOT"}
 prompt=${prompt//\{\{MODE\}\}/"$YT_MODE"}
 
