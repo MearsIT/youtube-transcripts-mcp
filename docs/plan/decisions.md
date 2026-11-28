@@ -16,3 +16,4 @@
 | SET-7 | Setup | Fix `--show`, write handoff, owner tests. | decided | 2026-11-28 |
 | SET-8 | Setup | Test first. No reinstall (--show fix) and no push until the owner reports. | decided | 2026-11-28 |
 | PLG-1 | Plugin | Completion popup stays for now (it hides behind an open panel; revisit as a notify option). | decided | 2026-11-28 |
+| PLG-2 | Plugin | Recovery: keep the new plugin; config.toml from owner vault.json; note saved at exact path, no topic folders; vault chooser dropped (use `yt-note setup`). | decided | 2026-11-28 |

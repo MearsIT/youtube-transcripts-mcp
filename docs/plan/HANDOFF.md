@@ -28,7 +28,7 @@ Last updated: 2026-11-28. Branch `master`, local only. NOT pushed since `0f2deaf
 - Plugin: `~/.config/omarchy/plugins/youtube-captions/`. Two unused leftovers there: `scripts/vault-config.sh`, `scripts/vault-folders.py`. Not in the repo. Ask the owner before removing.
 - Backup of the old install: `~/yt-note-backup.TcOhVDWq` (old binaries and plugin).
 - Older backups: `~/.cache/youtube-captions-backup/`, `~/youtube-captions-backup.UuVYkpM1`, `~/.config/Claude/claude_desktop_config.json.bak.1795816098`.
-- No config file yet at `~/.config/yt-note/`. The old METJM and claude defaults apply.
+- Config: `~/.config/yt-note/config.toml` (METJM vault, notes `YouTube/Notes`, transcripts `YouTube/Transcripts`, agent claude). The old `~/.config/youtube-captions/vault.json` is unused. The vault-chooser panel (other thread) is gone from the live plugin; copy in `~/yt-note-backup.TcOhVDWq/plugin`.
 - No secrets in the repo.
 
 ## Next work, in order
