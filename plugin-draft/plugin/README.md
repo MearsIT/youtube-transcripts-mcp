@@ -12,6 +12,8 @@ backup=$(mktemp -d "$HOME/youtube-captions-backup.XXXXXXXX") &&
   omarchy-shell shell rescanPlugins
 ```
 
+Then restart the shell (`omarchy restart shell`). A rescan or `touch` does not reload an open panel.
+
 ## Configuration
 
 Run `yt-note setup` to write `~/.config/yt-note/config.toml` (or `$XDG_CONFIG_HOME/yt-note/config.toml`). Without a config, the plugin uses Claude and the existing `METJM` layout. The `YT_VAULT_ROOT`, `YT_VAULT` (transcript directory), and `YT_NOTES_DIR` (summary directory) environment overrides still take precedence.

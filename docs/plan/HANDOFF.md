@@ -46,9 +46,9 @@ Last updated: 2026-11-28. Branch `master`, local only. NOT pushed since `0f2deaf
 - Worker gotchas: worktrees see committed files only. A worker resolved `Cargo.lock` offline and downgraded packages. Check the lock diff on every Rust merge.
 
 ## Gotchas and failed paths
+- After every plugin install, restart the shell (`omarchy restart shell`, owner go first). `touch` and `rescanPlugins` did not reload the panel (2026-11-28). Do not use the `shell-hang` skill for this.
 - `cp` is aliased to `cp -i`. Use `command cp -f`.
 - Do not use an `inotifywait` watcher for the note. Find by exact filename after the agent exits.
-- Shell hot reload: `rescanPlugins` once did not reload. Touching the plugin files did.
 - Four stale `t3/*` worktrees and branches remain (merged). Remove only with owner go.
 - `cargo fmt --check` reports an old diff in `rust/src/clean.rs`. Not from this work.
 
