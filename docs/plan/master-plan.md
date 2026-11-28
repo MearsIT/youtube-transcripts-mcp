@@ -18,3 +18,4 @@ Phase 2 (later, needs go): rewire the plugin. Phase 3: retire the MCP server.
 - 2026-11-28: pushed master (0f2deaf). HANDOFF.md written.
 - 2026-11-28: setup stream planned (SET-1..3 decided). config-contract.md written. No workers started.
 - 2026-11-28: S2 merged (09b4f83, not pushed, not installed): configurable agent + folder mode in plugin scripts, 4 dry tests pass. Panel.qml link check widened by me. S1 still running. Codex preset unverified.
+- 2026-11-28: S1 merged (9a3a6d0, not pushed, not installed): config.toml + `yt-note setup`. 42 tests, clippy clean. Cargo.lock restored to master + toml only (worker had downgraded libc etc offline). Rust does not launch agents: plugin does.
