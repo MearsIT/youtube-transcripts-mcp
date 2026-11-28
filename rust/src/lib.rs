@@ -1,4 +1,5 @@
 mod clean;
+pub mod config;
 mod names;
 mod output;
 mod url;
