@@ -1,8 +1,7 @@
 {
   "mcpServers": {
     "youtube-transcripts": {
-      "command": "node",
-      "args": ["build/index.js"]
+      "command": "yt-note-mcp"
     }
   }
 }

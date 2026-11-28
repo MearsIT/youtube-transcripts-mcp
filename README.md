@@ -93,7 +93,7 @@ Tests use a fake `yt-dlp` and make no network calls.
 ## Status
 
 - The `codex` agent preset is unverified.
-- The old Node MCP server (`index.ts`, `build/`) is still in the repository. It is replaced by `yt-note-mcp` and will be removed later.
+- The old Node MCP server is removed (see git history before the retirement commit if you need it).
 
 ## Plans
 

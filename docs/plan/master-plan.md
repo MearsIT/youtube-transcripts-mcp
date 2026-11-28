@@ -27,3 +27,4 @@ Phase 2 (later, needs go): rewire the plugin. Phase 3: retire the MCP server.
 - 2026-11-28: INSTALLED panel (location line + rotating words) and restarted shell. Owner confirmed: location line shows, words rotate. Backup ~/yt-note-backup.1UXhb8Kt. Owner will edit the words later (plugin-draft/plugin/words.js).
 - 2026-11-28: PUSHED master to origin (0f2deaf..8aa81f8, 27 commits). Owner approved (NXT-1).
 - 2026-11-28: cleanup (owner: "do all"): removed 4 merged worktrees+branches; trashed 2 dead plugin scripts; reinstalled yt-note (--show fix verified). Kept vault-chooser worktree (uncommitted work; patch backed up). Dependabot read: zod high, Node server. Node retirement NOT done (owner uncommitted edits).
+- 2026-11-28: Node server RETIRED (CLN-3): 48 files removed, .mcp.json -> yt-note-mcp, README updated. Found + fixed test leak: tests read the real ~/.config/yt-note/config.toml (5 failures) -> isolated XDG_CONFIG_HOME. 43 tests pass, clippy clean. Not pushed.

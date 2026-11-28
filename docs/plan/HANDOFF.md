@@ -14,7 +14,7 @@ Last updated: 2026-11-28. Branch `master`, pushed at `8aa81f8` (owner approved).
 | Plugin scripts | done. Agent runner (claude, codex, custom, none) and folder mode. 4 dry tests pass. |
 | MCP wrapper | done. Reads the config. |
 | README | rewritten for the new install flow. |
-| Retire old Node MCP | not started. Needs owner go, after a few days of use. |
+| Retire old Node MCP | done (2026-11-28, owner go). 48 Node files removed. `.mcp.json` now runs `yt-note-mcp`. |
 
 ## What is built (pointers)
 - `docs/plan/config-contract.md`: config file, resolution order, setup questions, agent rules.
@@ -36,7 +36,7 @@ Last updated: 2026-11-28. Branch `master`, pushed at `8aa81f8` (owner approved).
 1. Owner tests: bar button on a video; Claude Desktop restart and a URL; optionally `yt-note setup`.
 2. (done) `yt-note` reinstalled with the `--show` fix.
 3. (done) master pushed.
-4. Later: retire the old Node server. Look at the Dependabot alert.
+4. (done) Node server retired; the Dependabot `zod` alert had no other use.
 
 ## Standing rules
 - Push, install and live changes each need a new owner approval.
@@ -44,7 +44,7 @@ Last updated: 2026-11-28. Branch `master`, pushed at `8aa81f8` (owner approved).
 
 ## Agents and settings
 - AGT-1: Hermes, `openai-codex:gpt-6.2-sol`. Both setup workers finished their 5 items.
-- Worker gotchas: worktrees see committed files only. A worker resolved `Cargo.lock` offline and downgraded packages. Check the lock diff on every Rust merge.
+- Worker gotchas: worktrees see committed files only. Tests must set `XDG_CONFIG_HOME` (the owner's shell sets it to the real config). A worker resolved `Cargo.lock` offline and downgraded packages. Check the lock diff on every Rust merge.
 
 ## Gotchas and failed paths
 - After every plugin install, restart the shell (`omarchy restart shell`, owner go first). `touch` and `rescanPlugins` did not reload the panel (2026-11-28). Do not use the `shell-hang` skill for this.
@@ -54,7 +54,7 @@ Last updated: 2026-11-28. Branch `master`, pushed at `8aa81f8` (owner approved).
 
 ## Known gaps (recorded, not blocking)
 - Worktree `t3/configurable-vault-setup` (`~/.t3/worktrees/youtube-transcripts-mcp/t3-2d2cf742-abb4761a8b06d6da`) holds the owner's UNCOMMITTED vault-chooser panel work (13 files). Patch copy: `~/yt-note-backup.TcOhVDWq/vault-chooser-uncommitted.patch`. Do not remove. Ask the owner whether to port it onto `config.toml` or drop it.
-- Dependabot: 1 open high alert, `zod` in the Node server (`package.json`, lock has 3.25.76; patched only in 4.6.6). Retiring the Node server resolves it. The owner has uncommitted edits to the Node files (`youtube-downloader.ts`, `build/`), so decide those first.
+- Dependabot: the one `zod` alert (Node server) should close now the Node files are gone. Check on GitHub after the push.
 - Unverified live: bar run with the new scripts, panel with `file://` and non-METJM links, Desktop with the new binary, interactive `yt-note setup`.
 - Codex preset is unverified. Non-claude agents show coarse stages only.
 - The Rust CLI stores the agent choice but never launches an agent. The plugin does.
