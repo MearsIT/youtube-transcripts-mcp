@@ -21,3 +21,4 @@ Phase 2 (later, needs go): rewire the plugin. Phase 3: retire the MCP server.
 - 2026-11-28: S1 merged (9a3a6d0, not pushed, not installed): config.toml + `yt-note setup`. 42 tests, clippy clean. Cargo.lock restored to master + toml only (worker had downgraded libc etc offline). Rust does not launch agents: plugin does.
 - 2026-11-28: S3 done: README.md rewritten for yt-note and setup (SET-5).
 - 2026-11-28: INSTALLED S1+S2 build (backup ~/yt-note-backup.TcOhVDWq). Fixed `setup --show` with no config (43 tests, not yet installed). HANDOFF.md rewritten.
+- 2026-11-28: SLIP: my install overwrote a newer live-only plugin (vault chooser, vault.json: notes=YouTube/Notes, transcripts=YouTube/Transcripts) built by another thread and never in the repo. Copy kept in ~/yt-note-backup.TcOhVDWq/plugin. Recovery decision PLG-2 open.
