@@ -1,6 +1,6 @@
 # Handoff: yt-note (configurable setup)
 
-Last updated: 2026-11-28. Branch `master`, pushed at `8aa81f8` (owner approved).
+Last updated: 2026-11-28. Branch `master`, pushed (owner approved). Everything is installed on the owner's machine.
 
 ## Where we stopped
 - Setup stream (S1, S2, S3) is merged on local `master`. The new build is INSTALLED on the owner's machine.
@@ -24,7 +24,7 @@ Last updated: 2026-11-28. Branch `master`, pushed at `8aa81f8` (owner approved).
 - Resolution order everywhere: env var (`YT_VAULT_ROOT`, `YT_VAULT`, `YT_NOTES_DIR`), then config, then old METJM defaults.
 
 ## Machine-local state
-- Installed: `~/.local/bin/yt-note`, `yt-note-mcp` (current master build, with the `--show` fix). Previous binaries in `~/yt-note-backup.1UXhb8Kt`.
+- Installed: `~/.local/bin/yt-note`, `yt-note-mcp` (current master build incl. S4 setup subfolders). Previous binaries in `~/yt-note-backup.1UXhb8Kt`.
 - Plugin: `~/.config/omarchy/plugins/youtube-captions/`. The dead vault scripts are gone (in the Trash and in the backups).
 - Backup of the old install: `~/yt-note-backup.TcOhVDWq` (old binaries and plugin).
 - Older backups: `~/.cache/youtube-captions-backup/`, `~/youtube-captions-backup.UuVYkpM1`, `~/.config/Claude/claude_desktop_config.json.bak.1795816098`.
@@ -32,11 +32,9 @@ Last updated: 2026-11-28. Branch `master`, pushed at `8aa81f8` (owner approved).
 - No secrets in the repo.
 
 ## Next work, in order
-0. Owner wants to change the status words later: edit `plugin-draft/plugin/words.js` (5 pools, 1-2 words each, dry test checks size and limits), then install and restart the shell.
-1. Owner tests: bar button on a video; Claude Desktop restart and a URL; optionally `yt-note setup`.
-2. (done) `yt-note` reinstalled with the `--show` fix.
-3. (done) master pushed.
-4. (done) Node server retired; the Dependabot `zod` alert had no other use.
+1. Owner edits the status words: `plugin-draft/plugin/words.js`, then install + restart the shell (ask first).
+2. Decide the vault-chooser worktree (`t3/configurable-vault-setup`, uncommitted panel UI). Terminal setup now covers vault discovery and subfolders. Porting the panel chooser is optional. Drop it when the owner says so (patch backup exists).
+3. Verify live: interactive `yt-note setup` on a clean machine, Codex preset, Claude Desktop with `yt-note-mcp`.
 
 ## Standing rules
 - Push, install and live changes each need a new owner approval.
