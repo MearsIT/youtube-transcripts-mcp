@@ -3,11 +3,10 @@
 set -u
 
 URL="${1:?usage: process-youtube-url.sh <youtube-url>}"
-VAULT_ROOT="${YT_VAULT_ROOT:-$HOME/Documents/Obsidian/METJM}"
-TRANSCRIPT_DIR="${YT_VAULT:-$VAULT_ROOT/Transcripts/yt}"
-NOTES_DIR="${YT_NOTES_DIR:-$VAULT_ROOT/Reference}"
 TIMEOUT="${YT_TIMEOUT:-600}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=plugin-draft/plugin/scripts/config.sh
+source "$SCRIPT_DIR/config.sh"
 # Stage file the bar widget renders. Kept outside the plugin directory: the
 # shell watches that tree and would reload the plugin on every update.
 STATUS="${YT_STATUS:-$HOME/.cache/youtube-captions.status}"
@@ -53,7 +52,7 @@ trap 'rm -f -- "${tmp:-$STATUS.$$}" "$STATUS" "$STATUS.$$"; if [[ -n "$last_tmp"
 
 stage "⬇️" "Fetching captions" 2
 fetch_args=(fetch "$URL" --json)
-if [[ "$TRANSCRIPT_DIR" != "$HOME/Documents/Obsidian/METJM/Transcripts/yt" ]]; then
+if [[ "$TRANSCRIPT_DIR" != "$DEFAULT_TRANSCRIPT_DIR" || -r "${XDG_CONFIG_HOME:-$HOME/.config}/yt-note/config.toml" ]]; then
   fetch_args+=(--out "$TRANSCRIPT_DIR")
 fi
 fetch_rc=0
