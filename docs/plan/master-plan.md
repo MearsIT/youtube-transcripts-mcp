@@ -17,3 +17,4 @@ Phase 2 (later, needs go): rewire the plugin. Phase 3: retire the MCP server.
 - 2026-11-27: yt-note-mcp INSTALLED; Desktop config youtube-transcripts entry now yt-note-mcp. Backup /home/jandal/.config/Claude/claude_desktop_config.json.bak.1795816098
 - 2026-11-28: pushed master (0f2deaf). HANDOFF.md written.
 - 2026-11-28: setup stream planned (SET-1..3 decided). config-contract.md written. No workers started.
+- 2026-11-28: S2 merged (09b4f83, not pushed, not installed): configurable agent + folder mode in plugin scripts, 4 dry tests pass. Panel.qml link check widened by me. S1 still running. Codex preset unverified.
