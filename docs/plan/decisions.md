@@ -23,3 +23,4 @@
 | CLN-2 | Cleanup | Keep the vault discovery idea: pick a vault from the list of Obsidian-registered vaults, then confirm subfolders. Terminal `yt-note setup` already lists vaults; subfolder questions and create-confirm are missing. Worktree kept until ported. | decided | 2026-11-28 |
 | CLN-3 | Cleanup | Retire the Node server now (no test period). Remove Node files, drop the one-line `en-orig` edit (Rust already has it), `.mcp.json` runs yt-note-mcp. | decided | 2026-11-28 |
 | S4 | Setup | Setup asks two subfolders (Obsidian default YouTube/Transcripts + YouTube/Notes), lists create/reuse, confirms, refuses symlinks. Owner: "finish up, go with your recommendations". | decided | 2026-11-28 |
+| REP-2 | Repo | New repo uses neutral defaults (folder mode ~/yt-note); no METJM fallback. Owner will migrate notes to the new folder structure. | decided | 2026-11-28 |

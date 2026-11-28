@@ -30,3 +30,4 @@ Phase 2 (later, needs go): rewire the plugin. Phase 3: retire the MCP server.
 - 2026-11-28: Node server RETIRED (CLN-3): 48 files removed, .mcp.json -> yt-note-mcp, README updated. Found + fixed test leak: tests read the real ~/.config/yt-note/config.toml (5 failures) -> isolated XDG_CONFIG_HOME. 43 tests pass, clippy clean. Not pushed.
 - 2026-11-28: PUSHED 813b75e. S4 done: setup subfolders + create/reuse + confirm; 48 tests, clippy clean, hand-run ok in temp home. Owner delegated the finish ("go with your recommendations").
 - 2026-11-28: Published the clean core to MearsIT/yt-note main (7ff051d, on top of 986446c; no force). 48 Rust tests + 7 dry checks pass from the clean tree; `omarchy plugin validate` ok.
+- 2026-11-28: yt-note repo 2nd commit 8aae9a6: neutral defaults (no config = folder mode ~/yt-note; Obsidian needs setup). 50 Rust tests, 8 dry checks. Owner approved (REP-2). The old repo and the installed plugin still have the METJM defaults.
