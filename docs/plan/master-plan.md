@@ -25,3 +25,4 @@ Phase 2 (later, needs go): rewire the plugin. Phase 3: retire the MCP server.
 - 2026-11-28: PLG-2 done. Wrote ~/.config/yt-note/config.toml (METJM, YouTube/Notes, YouTube/Transcripts, claude). Prompt now saves at exact path. Plugin recopied to live (not pushed). Owner retest pending.
 - 2026-11-28: PNL-1 built in repo (not installed): location line, rotating words (words.js, 5 pools x 45), config-summary.sh. 7 dry checks pass; qmllint clean. Look unverified until installed + shell restart.
 - 2026-11-28: INSTALLED panel (location line + rotating words) and restarted shell. Owner confirmed: location line shows, words rotate. Backup ~/yt-note-backup.1UXhb8Kt. Owner will edit the words later (plugin-draft/plugin/words.js).
+- 2026-11-28: PUSHED master to origin (0f2deaf..8aa81f8, 27 commits). Owner approved (NXT-1).

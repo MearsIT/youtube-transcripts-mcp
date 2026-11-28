@@ -19,3 +19,4 @@
 | PLG-2 | Plugin | Recovery: keep the new plugin; config.toml from owner vault.json; note saved at exact path, no topic folders; vault chooser dropped (use `yt-note setup`). | decided | 2026-11-28 |
 | CLN-1 | Cleanup | Leave the ArtCraft note in Reference/Technology/. No move. | decided | 2026-11-28 |
 | PNL-1 | Panel | Rotating status words show in the panel header only. Plus a small save-location line under the title. | decided | 2026-11-28 |
+| NXT-1 | Next | Push master. | decided | 2026-11-28 |

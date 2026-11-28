@@ -1,6 +1,6 @@
 # Handoff: yt-note (configurable setup)
 
-Last updated: 2026-11-28. Branch `master`, local only. NOT pushed since `0f2deaf`.
+Last updated: 2026-11-28. Branch `master`, pushed at `8aa81f8` (owner approved).
 
 ## Where we stopped
 - Setup stream (S1, S2, S3) is merged on local `master`. The new build is INSTALLED on the owner's machine.
@@ -35,7 +35,7 @@ Last updated: 2026-11-28. Branch `master`, local only. NOT pushed since `0f2deaf
 0. Owner wants to change the status words later: edit `plugin-draft/plugin/words.js` (5 pools, 1-2 words each, dry test checks size and limits), then install and restart the shell.
 1. Owner tests: bar button on a video; Claude Desktop restart and a URL; optionally `yt-note setup`.
 2. Reinstall `yt-note` once to pick up the `--show` fix (needs owner go).
-3. Push `master` (needs owner go).
+3. (done) master pushed.
 4. Later: retire the old Node server. Look at the Dependabot alert.
 
 ## Standing rules
