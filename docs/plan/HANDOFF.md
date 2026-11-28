@@ -32,6 +32,7 @@ Last updated: 2026-11-28. Branch `master`, local only. NOT pushed since `0f2deaf
 - No secrets in the repo.
 
 ## Next work, in order
+0. Owner wants to change the status words later: edit `plugin-draft/plugin/words.js` (5 pools, 1-2 words each, dry test checks size and limits), then install and restart the shell.
 1. Owner tests: bar button on a video; Claude Desktop restart and a URL; optionally `yt-note setup`.
 2. Reinstall `yt-note` once to pick up the `--show` fix (needs owner go).
 3. Push `master` (needs owner go).
