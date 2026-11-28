@@ -12,7 +12,11 @@ backup=$(mktemp -d "$HOME/youtube-captions-backup.XXXXXXXX") &&
   omarchy-shell shell rescanPlugins
 ```
 
-The pipeline uses the existing `yt-note` and Claude CLI setup. The Obsidian link targets the `METJM` vault.
+## Configuration
+
+Run `yt-note setup` to write `~/.config/yt-note/config.toml` (or `$XDG_CONFIG_HOME/yt-note/config.toml`). Without a config, the plugin uses Claude and the existing `METJM` layout. The `YT_VAULT_ROOT`, `YT_VAULT` (transcript directory), and `YT_NOTES_DIR` (summary directory) environment overrides still take precedence.
+
+Set `mode` to `obsidian` for links to the configured vault, or `folder` for file links. Folder mode defaults to `~/yt-note` with `transcripts/` and `notes/` subdirectories. Choose `claude`, `codex` (preset unverified), `custom`, or `none` under `[agent]`. A custom `cmd` runs as a shell command, reads the prompt on stdin, and must write the requested note in the summaries directory. Use `none` to save only the transcript.
 
 ## Changes
 
