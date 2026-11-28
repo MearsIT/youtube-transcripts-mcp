@@ -1,3 +1,5 @@
+mod setup;
+
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -12,6 +14,8 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Cmd {
+    /// Choose a notes location and summary agent
+    Setup(setup::Setup),
     /// Download captions, clean them and save the text
     Fetch {
         /// YouTube video URL
@@ -27,7 +31,18 @@ enum Cmd {
 
 fn main() -> ExitCode {
     let cli = Cli::parse();
-    let Cmd::Fetch { url, out, json } = cli.command;
+    let (url, out, json) = match cli.command {
+        Cmd::Fetch { url, out, json } => (url, out, json),
+        Cmd::Setup(setup) => {
+            return match setup.run(std::io::stdin().lock(), std::io::stdout().lock()) {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(error) => {
+                    eprintln!("error: {error:#}");
+                    ExitCode::FAILURE
+                }
+            };
+        }
+    };
     let out = out.map_or_else(default_out, Ok);
     match out.and_then(|out| fetch(&url, &out)) {
         Ok(ok) => {
