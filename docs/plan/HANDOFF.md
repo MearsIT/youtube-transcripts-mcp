@@ -2,6 +2,10 @@
 
 Last updated: 2026-11-28. Branch `master`, pushed (owner approved). Everything is installed on the owner's machine.
 
+## Repos
+- OLD working repo: `MearsIT/youtube-transcripts-mcp` (this folder, `origin`). Full history, plan docs, drafts. Archive.
+- NEW clean repo: `MearsIT/yt-note` (private, branch `main`). Core only: plugin at the repo root (installable with `omarchy plugin add`), `rust/`, `tests/plugin-dry.sh`, README. Plugin id `io.github.mearsit.yt-note` (the installed local plugin is still `youtube-captions`). Published 2026-11-28 as `7ff051d` on top of the earlier `986446c`. A clean copy is built by hand; there is no sync. Port later changes by copying files (`plugin-draft/plugin/*` to the repo root, `rust/` to `rust/`, `plugin-draft/test-dry.sh` to `tests/plugin-dry.sh` with its path lines).
+
 ## Where we stopped
 - Setup stream (S1, S2, S3) is merged on local `master`. The new build is INSTALLED on the owner's machine.
 - The owner has not yet tested it live. Nothing in this handoff is verified live.
