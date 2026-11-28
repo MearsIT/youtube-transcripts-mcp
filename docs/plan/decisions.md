@@ -7,3 +7,6 @@
 | CLI-3 | CLI | MCP server stays untouched until the CLI works end to end. | decided | 2026-11-27 |
 | CLI-4 | Plugin | When and how to rewire the plugin to `yt-note fetch --json`. | parked | 2026-11-27 |
 | AGT-1 | Agents | Use Hermes (provider acpRegistry_hermes) for all delegated workers from now on. Model: openai-codex:gpt-6.2-sol (orchestrator pick; Claude weekly quota was 52% left, Codex 96%). | decided | 2026-11-27 |
+| SET-1 | Setup | Setup menu offers agents: claude, codex, custom command, none. | decided | 2026-11-28 |
+| SET-2 | Setup | Setup first asks "Use Obsidian?". Yes (and Obsidian found): keep the existing vault process. No, or Obsidian not installed: plain folder, default ~/yt-note/, user may change it. | decided | 2026-11-28 |
+| SET-3 | Setup | Setup runs as terminal command `yt-note setup`. Plugin and MCP only read the config. | decided | 2026-11-28 |
