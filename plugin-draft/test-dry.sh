@@ -149,3 +149,32 @@ IFS=$'\t' read -r title path uri stamp < "$last"
 [[ $(< "$DRY_LOG") == $'2 Fetching captions\n6 Summarising\n8 Done' ]]
 [[ $(< "$DRY_NOTICE") == *'open=Open note'*'saved to your notes folder'* ]]
 printf 'PASS: custom agent reads stdin and writes a summary with a file URI\n'
+
+# The panel's location line and the rotating status words.
+summary="$DRAFT/plugin/scripts/config-summary.sh"
+[[ $("$summary") == *' · notes: saved notes' ]]
+cat > "$config" <<TOML
+mode = "obsidian"
+notes_dir = "$work/Vault"
+vault = "Foo Vault"
+transcripts_subdir = "YouTube/Transcripts"
+summaries_subdir = "YouTube/Notes"
+TOML
+[[ $("$summary") == 'Foo Vault · notes: YouTube/Notes' ]]
+printf 'PASS: location line shows vault and notes folder, or the folder path\n'
+if command -v node >/dev/null; then
+  node -e '
+    const s = require("fs").readFileSync(process.argv[1], "utf8").replace(".pragma library", "");
+    const m = new Function(s + ";return {pools, pick, poolFor}")();
+    for (const [name, list] of Object.entries(m.pools)) {
+      if (list.length < 40 || new Set(list).size !== list.length) throw new Error(name + " pool too small or has duplicates");
+      for (const w of list) if (!/^[A-Za-z'"'"' ,.-]+$/.test(w) || w.split(" ").length > 2) throw new Error("bad phrase: " + w);
+    }
+    for (const r of [1, 2, 3, 4, 5, 6, 7]) {
+      const a = m.pick(r, ""), b = m.pick(r, a);
+      if (!a || a === b) throw new Error("pick failed for rank " + r);
+    }
+    if (m.pick(8, "") !== "" || m.pick(0, "") !== "") throw new Error("ranks 0 and 8 must not rotate");
+  ' "$DRAFT/plugin/words.js"
+  printf 'PASS: status word pools have 40+ one or two word phrases, with no repeats in a row\n'
+fi

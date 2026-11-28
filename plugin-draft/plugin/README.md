@@ -22,6 +22,8 @@ Set `mode` to `obsidian` for links to the configured vault, or `folder` for file
 
 ## Changes
 
+- A small muted line under the panel title shows the vault (or notes folder) and where notes are saved. `scripts/config-summary.sh` prints it from `config.toml`.
+- While a run is active, the header shows a pulsing one or two word phrase that changes every few seconds (for example "Percolating…"). Phrases live in `words.js`, 45 per stage group. The step list below stays literal.
 - Monitor-style spacing, section headers, dividers and buttons using Omarchy's shared controls. The progress list still tracks the active stage.
 - Type or paste a YouTube URL and select **Summarise**. Leave the field empty to use the current YouTube web app video.
 - **Last summary** shows the newest note title and lets you open it in Obsidian or copy its URI. The cache record at `~/.cache/youtube-captions.last` survives shell restarts and unsuccessful runs. The completion notification still has its Open action.

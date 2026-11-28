@@ -23,3 +23,4 @@ Phase 2 (later, needs go): rewire the plugin. Phase 3: retire the MCP server.
 - 2026-11-28: INSTALLED S1+S2 build (backup ~/yt-note-backup.TcOhVDWq). Fixed `setup --show` with no config (43 tests, not yet installed). HANDOFF.md rewritten.
 - 2026-11-28: SLIP: my install overwrote a newer live-only plugin (vault chooser, vault.json: notes=YouTube/Notes, transcripts=YouTube/Transcripts) built by another thread and never in the repo. Copy kept in ~/yt-note-backup.TcOhVDWq/plugin. Recovery decision PLG-2 open.
 - 2026-11-28: PLG-2 done. Wrote ~/.config/yt-note/config.toml (METJM, YouTube/Notes, YouTube/Transcripts, claude). Prompt now saves at exact path. Plugin recopied to live (not pushed). Owner retest pending.
+- 2026-11-28: PNL-1 built in repo (not installed): location line, rotating words (words.js, 5 pools x 45), config-summary.sh. 7 dry checks pass; qmllint clean. Look unverified until installed + shell restart.

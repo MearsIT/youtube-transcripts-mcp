@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import qs.Commons
 import qs.Ui
+import "words.js" as Words
 
 Panel {
   id: root
@@ -33,10 +34,49 @@ Panel {
 
   property string lastTitle: ""
   property string lastUri: ""
+  property string locationText: ""
+  property string liveWord: ""
+  property real pulse: 1
+
+  readonly property string scriptDir: {
+    var u = Qt.resolvedUrl(".").toString()
+    return u.startsWith("file://") ? u.substring(7) : u
+  }
 
   function openFromHotkey() { root.controller.show() }
   function reloadLastSummary() { lastFile.reload() }
-  onOpenedChanged: if (opened) reloadLastSummary()
+  function nextWord() { root.liveWord = Words.pick(root.stageRank, root.liveWord) }
+  onOpenedChanged: if (opened) {
+    reloadLastSummary()
+    locate.running = true
+  }
+  onStageRankChanged: nextWord()
+
+  // Where notes are saved. The script prints one short line.
+  Process {
+    id: locate
+    command: [root.scriptDir + "scripts/config-summary.sh"]
+    stdout: StdioCollector {
+      onStreamFinished: root.locationText = this.text.trim().slice(0, 300)
+    }
+  }
+
+  // Rotate the live status phrase while a run is active.
+  Timer {
+    interval: 2600
+    repeat: true
+    running: root.running && root.opened
+    onTriggered: root.nextWord()
+  }
+
+  // Soft pulse on the live phrase.
+  SequentialAnimation {
+    running: root.running && root.opened
+    loops: Animation.Infinite
+    NumberAnimation { target: root; property: "pulse"; to: 0.55; duration: 1000; easing.type: Easing.InOutSine }
+    NumberAnimation { target: root; property: "pulse"; to: 1; duration: 1000; easing.type: Easing.InOutSine }
+    onRunningChanged: if (!running) root.pulse = 1
+  }
 
   FileView {
     id: lastFile
@@ -128,11 +168,23 @@ Panel {
 
             PlainLabel {
               width: parent.width
-              text: (root.running ? root.stageLabel : strings.t("ready")).toUpperCase()
+              text: (root.running
+                ? (root.liveWord !== "" ? root.liveWord + "…" : root.stageLabel)
+                : strings.t("ready")).toUpperCase()
               color: Qt.darker(root.foreground, 1.4)
               font.bold: true
               font.letterSpacing: 1.2
+              opacity: root.running ? root.pulse : 1
               elide: Text.ElideRight
+            }
+
+            PlainLabel {
+              width: parent.width
+              visible: root.locationText !== ""
+              text: root.locationText
+              color: Qt.darker(root.foreground, 1.6)
+              font.pixelSize: Math.round(Style.font.caption * 0.85)
+              elide: Text.ElideMiddle
             }
           }
 
