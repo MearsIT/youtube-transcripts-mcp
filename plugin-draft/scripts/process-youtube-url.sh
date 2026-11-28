@@ -153,27 +153,36 @@ debug "Note created: $note"
 title=$(sed -n 's/^title:[[:space:]]*//p' "$note" | head -1 | sed 's/^"//; s/"$//')
 [ -n "$title" ] || title="$(basename "$note")"
 
-# notify-completion.sh builds an Obsidian URI, which wants a vault-relative
-# path. Fall back to the absolute path if it's outside VAULT_ROOT (note still
-# opens correctly for anything under the vault; only the fallback case fails).
-note_rel="${note#"$VAULT_ROOT"/}"
+encode_uri() { jq -rn --arg value "$1" '$value | @uri'; }
+case "$YT_MODE" in
+  folder)
+    note_path=$(cd -- "$(dirname -- "$note")" && printf '%s/%s' "${PWD%/}" "${note##*/}") || exit 1
+    encoded=$(jq -rn --arg path "$note_path" '$path | split("/") | map(@uri) | join("/")') || exit 1
+    uri="file://$encoded"
+    ;;
+  *)
+    note_path=${note#"${VAULT_ROOT%/}"/}
+    vault_encoded=$(encode_uri "$YT_VAULT_NAME") || exit 1
+    file_encoded=$(encode_uri "$note_path") || exit 1
+    uri="obsidian://open?vault=$vault_encoded&file=$file_encoded"
+    ;;
+esac
 
 save_last() {
-  local last="$HOME/.cache/youtube-captions.last" encoded timestamp path_field
-  [[ "$note_rel" != /* ]] || return 1
-  encoded=$(jq -rn --arg f "$note_rel" '$f|@uri') || return 1
+  local last="$HOME/.cache/youtube-captions.last" timestamp path_field
+  [[ $YT_MODE == folder || $note_path != /* ]] || return 1
   timestamp=$(date -u '+%Y-%m-%dT%H:%M:%SZ') || return 1
   mkdir -p -- "${last%/*}" || return 1
   last_tmp=$(mktemp "$last.XXXXXXXX") || return 1
-  path_field=${note_rel//[$'\t\r\n']/ }
+  path_field=${note_path//[$'\t\r\n']/ }
   printf '%s\t%s\t%s\t%s\n' "${title//[$'\t\r\n']/ }" "$path_field" \
-    "obsidian://open?vault=METJM&file=$encoded" "$timestamp" > "$last_tmp" &&
+    "$uri" "$timestamp" > "$last_tmp" &&
     mv -f -- "$last_tmp" "$last"
 }
 save_last || printf 'Could not save the last summary link.\n' >&2
 
 if [[ $YT_AGENT_NAME != claude ]]; then stage "✅" "Done" 8; fi
-{ "$SCRIPT_DIR/notify-completion.sh" "$note_rel" "$title"; } 200>&- &
+{ "$SCRIPT_DIR/notify-completion.sh" "$uri" "$title"; } 200>&- &
 disown
 
 printf '%s\n' "$note"
